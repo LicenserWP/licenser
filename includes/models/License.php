@@ -783,7 +783,7 @@ class License {
 			do_action( 'licenser_license_updated', $insert_id, $data );
 		} else {
 			if ( empty( $data['license_key'] ) ) {
-				$data['license_key'] = $this->generate_key();
+				$data['license_key'] = $this->generate_key( absint( $data['product_id'] ) );
 			}
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
@@ -820,9 +820,10 @@ class License {
 	/**
 	 * Generate a new license key using configured settings.
 	 *
+	 * @param int $product_id Product ID used to resolve an optional pattern override.
 	 * @return string
 	 */
-	public function generate_key() {
+	public function generate_key( $product_id = 0 ) {
 		$method = licenser_get_option( 'license_generate_method' );
 
 		if ( 'wp_generate' === $method ) {
@@ -831,6 +832,42 @@ class License {
 			$key   = wp_generate_password( $limit, false, false );
 		} elseif ( 'uuid' === $method ) {
 			$key = wp_generate_uuid4();
+		} elseif ( 'pattern' === $method ) {
+			$pattern = licenser_get_option( 'license_code_pattern' );
+			$pattern = is_string( $pattern ) ? trim( sanitize_text_field( $pattern ) ) : '';
+			$pattern = '' !== $pattern ? $pattern : 'XXXX-XXXX-XXXX-XXXX';
+
+			$product_id = absint( $product_id );
+			if ( $product_id > 0 && function_exists( 'get_post_meta' ) ) {
+				foreach ( [ '_licenser_key_pattern', 'license_code_pattern' ] as $meta_key ) {
+					$override = get_post_meta( $product_id, $meta_key, true );
+					$override = is_string( $override ) ? trim( sanitize_text_field( $override ) ) : '';
+					if ( '' !== $override ) {
+						$pattern = $override;
+						break;
+					}
+				}
+			}
+
+			$tokens = [
+				'X' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+				'x' => 'abcdefghijklmnopqrstuvwxyz0123456789',
+				'#' => '0123456789',
+				'A' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+				'a' => 'abcdefghijklmnopqrstuvwxyz',
+				'*' => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+			];
+			$key    = '';
+			$length = strlen( $pattern );
+			for ( $i = 0; $i < $length; $i++ ) {
+				$character = $pattern[ $i ];
+				if ( isset( $tokens[ $character ] ) ) {
+					$characters = $tokens[ $character ];
+					$key       .= $characters[ wp_rand( 0, strlen( $characters ) - 1 ) ];
+				} else {
+					$key .= $character;
+				}
+			}
 		} else {
 			try {
 				$key = bin2hex( random_bytes( 16 ) );

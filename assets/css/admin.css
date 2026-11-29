@@ -2714,6 +2714,10 @@ body[class*="licenser"] #wpfooter {
 	gap: 10px;
 }
 
+.licenser-radio-cards--2 {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .licenser-radio-card {
 	position: relative;
 	display: flex;
@@ -2841,6 +2845,10 @@ body[class*="licenser"] #wpfooter {
 
 .licenser-addons-grid--2col {
 	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.licenser-addons-grid > .licenser-addon-card:only-child {
+	grid-column: 1 / -1;
 }
 
 .licenser-addon-card {
@@ -3725,4 +3733,19 @@ body[class*="licenser"] #wpfooter {
 	.licenser-migration .licenser-code-chrome {
 		flex-wrap: wrap;
 	}
+}
+
+/* System Health reuses the shared KPI cards with a responsive four-card grid. */
+.licenser-app .licenser-health-kpis {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.licenser-app .licenser-health-kpis .licenser-kpi-card__value {
+	font-size: 24px;
+	overflow-wrap: anywhere;
+}
+
+.licenser-app #licenser-tab-health .licenser-setting-row > div {
+	min-width: 0;
+	overflow-wrap: anywhere;
 }

@@ -1379,6 +1379,7 @@ jQuery(function ($) {
 		$.ajax({
 			type: 'POST',
 			url: cfg.rest_url + 'licenses/generate-key',
+			data: { product_id: $('#license-add-form .licenser-products-select').val() || 0 },
 			beforeSend: function (xhr) {
 				xhr.setRequestHeader('X-WP-Nonce', cfg.nonce);
 				$btn.prop('disabled', true).addClass('is-loading');
@@ -1767,8 +1768,9 @@ jQuery(function ($) {
 			limit = 64;
 		}
 
-		// Toggle character limit disabled state for UUID/microtime hint clarity.
+		// Only WP Password uses the character limit; patterns define their own length.
 		$('#license_code_character_limit').prop('disabled', method !== 'wp_generate');
+		$('#licenser-key-pattern-row').prop('hidden', method !== 'pattern');
 
 		var sample = '';
 		if (method === 'uuid') {
@@ -1783,6 +1785,20 @@ jQuery(function ($) {
 				hex.slice(17, 20) +
 				'-' +
 				hex.slice(20, 32);
+		} else if (method === 'pattern') {
+			var pattern = String($('#license_code_pattern').val() || '').trim() || 'XXXX-XXXX-XXXX-XXXX';
+			var tokens = {
+				X: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789',
+				x: 'abcdefghijklmnopqrstuvwxyz0123456789',
+				'#': '0123456789',
+				A: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+				a: 'abcdefghijklmnopqrstuvwxyz',
+				'*': 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
+			};
+			sample = pattern.replace(/[Xx#Aa*]/g, function (token) {
+				var characters = tokens[token];
+				return characters.charAt(Math.floor(Math.random() * characters.length));
+			});
 		} else if (method === 'wp_generate') {
 			var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
 			for (var i = 0; i < limit; i++) {
@@ -1799,7 +1815,7 @@ jQuery(function ($) {
 		generateSampleKeyPreview();
 	}
 
-	$(document).on('input change', '#license_code_prefix, input[name="license_generate_method"], #license_code_character_limit', generateSampleKeyPreview);
+	$(document).on('input change', '#license_code_prefix, input[name="license_generate_method"], #license_code_character_limit, #license_code_pattern', generateSampleKeyPreview);
 	$(document).on('click', '#licenser-regen-sample', function (e) {
 		e.preventDefault();
 		generateSampleKeyPreview();
@@ -2033,6 +2049,11 @@ jQuery(function ($) {
 	// -------------------------------------------------------------------------
 	function activateTab($tab) {
 		var tab = $tab.attr('data-licenser-tab');
+		var healthUrl = $('#licenser-tab-health').attr('data-licenser-health-url');
+		if (tab === 'health' && healthUrl) {
+			window.location.assign(healthUrl);
+			return;
+		}
 		var $list = $tab.closest('[role="tablist"]');
 		var $tabs = $list.length ? $list.find('[data-licenser-tab]') : $('[data-licenser-tab]');
 		$tabs.removeClass('is-active').attr({ 'aria-selected': 'false', tabindex: '-1' });
@@ -2058,6 +2079,12 @@ jQuery(function ($) {
 	$(document).on('click', '[data-licenser-tab]', function (e) {
 		e.preventDefault();
 		activateTab($(this));
+	});
+
+	$(document).on('click', '#licenser-health-refresh', function (e) {
+		e.preventDefault();
+		$(this).attr('aria-busy', 'true');
+		window.location.assign(this.href);
 	});
 
 	// WAI-ARIA keyboard navigation for tablists (ArrowLeft, ArrowRight, Home, End)

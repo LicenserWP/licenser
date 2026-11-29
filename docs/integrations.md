@@ -11,6 +11,7 @@ Handled by [`includes/Api/Public_Apis.php`](../includes/Api/Public_Apis.php) (`p
 | Method & Route | Purpose | Key Request Params | Response Shape |
 |---|---|---|---|
 | `POST /wp-json/licenser/v1/public/products/{uuid}` | Update check & WP `plugins_api` info | `license_key`, `url`, `version`, `name`, `slug`, `basename`, `client` | WP update object: `id`, `name`, `slug`, `plugin`/`theme`, `url`, `icons` (`1x`,`2x`), `banners` (`low`,`high`), `tested`, `requires_php`, `requires`, `sections` (`description`,`changelog`), `new_version`, `last_updated`, `package`, `download_link`, `author` |
+| `GET /wp-json/licenser/v1/public/ping` | Public server heartbeat and Site Health loopback | None; no authentication required | `{ status: "ok", timestamp: <Unix integer>, version: <LICENSER_VERSION> }` |
 | `POST /wp-json/licenser/v1/public/license/{uuid}/{action}` | `action` enum: `check`, `activate`, `deactivate` | `license_key`, `url`, `is_local`, `version`, `client` | `check`/`activate`: `{ success, status, remaining, activation_count, activation_limit, expiry_days, expiry_date, title }`<br>`deactivate`: `{ success: true, message }`<br>Error: `{ success: false, error }` |
 | `GET /wp-json/licenser/v1/public/products/download/{uuid}` | License-authenticated ZIP download for WP updater & customer portal | Query: `license_key` (required), `refurl` (optional calling site URL) | Streams local ZIP (`application/octet-stream`) or redirects validated external URL; returns `WP_Error` (HTTP `400`/`403`/`404`) on missing/invalid/expired/wrong-product license or missing file |
 
@@ -33,7 +34,7 @@ Handled by [`includes/Api/Public_Apis.php`](../includes/Api/Public_Apis.php) (`p
 | `GET /licenser/v1/licenses/{id}` | `Api/Licenses.php` | Returns a single license record (`404` if not found) |
 | `POST /licenser/v1/licenses` | `Api/Licenses.php` | Creates/updates a license; returns `License::get($id)` |
 | `POST /licenser/v1/licenses/bulk` | `Api/Licenses.php` | Bulk-generates 1–100 license keys sharing product/package/limit/expiry/source settings |
-| `POST /licenser/v1/licenses/generate-key` | `Api/Licenses.php` | Generates and returns a formatted license key string |
+| `POST /licenser/v1/licenses/generate-key` | `Api/Licenses.php` | Generates and returns a formatted license key string; optional `product_id` selects the product's pattern override |
 | `DELETE /licenser/v1/licenses/{id}` | `Api/Licenses.php` | Deletes license row and cascades its domains & metadata |
 | `POST /licenser/v1/licenses/{id}/domains` | `Api/Licenses.php` | Manually normalizes and adds an activated domain row to a license |
 | `POST /licenser/v1/licenses/domains/{id}` | `Api/Licenses.php` | Toggles an activated domain row `status` (`0` \| `1`) |
@@ -45,6 +46,23 @@ Handled by [`includes/Api/Public_Apis.php`](../includes/Api/Public_Apis.php) (`p
 | `POST /licenser/v1/settings` | `Api/Settings.php` | Sanitizes & saves settings to `licenser_settings` option; returns saved array |
 | `POST /licenser/v1/settings/clear-cache` | `Api/Settings.php` | Clears all `licenser_cache_*` transients |
 | `POST /licenser/v1/settings/integrations` | `Api/Settings.php` | Toggles a registered store integration (`integration`, `enabled`) in `licenser_settings['integrations']` |
+
+### Custom License Key Patterns (Free)
+
+Save `license_generate_method: "pattern"` and `license_code_pattern` through the existing authenticated settings endpoint. Settings sanitize/trim the mask and replace empty or nonstring values with `XXXX-XXXX-XXXX-XXXX`. `license_code_prefix` applies to every method; the character-length setting only affects `wp_generate`.
+
+| Mask token | Generated character |
+|---|---|
+| `X`, `*` | `A`–`Z`, `0`–`9` |
+| `x` | `a`–`z`, `0`–`9` |
+| `#` | `0`–`9` |
+| `A` | `A`–`Z` |
+| `a` | `a`–`z` |
+| Other characters | Literal text/separators |
+
+For example, prefix `PROD-` plus mask `AAAA-####-XXXX` produces a key like `PROD-KQTR-3820-7BZ2`. Token characters always expand, including inside words; place fixed brand text in the prefix.
+
+For a positive `product_id`, generation reads WordPress post metadata at that same numeric ID: the first nonempty sanitized string from `_licenser_key_pattern`, then `license_code_pattern`, wins over the global mask. Licenser stores products in its own table, so this compatibility lookup does not automatically resolve a WooCommerce post or add a product-meta table/editor. Bulk generation, model creation without a key, and WooLite issuance forward the Licenser product ID. Existing SDK responses, route permissions, and the three previous generation methods are unchanged.
 
 ### CSV Migration (Free)
 
@@ -181,7 +199,7 @@ Portal child theme glue (`/Users/akshuvo/Local Sites/addonmaster-portal/app/publ
 | `licenser_portal_domain_badges` | `addons/WooLite/Shortcode.php` | `$domain, $license` |
 
 ### Free ↔ `licenser-pro` Boundary Guidelines
-`licenser-pro` (`LicenserWP/licenser-pro`) is the companion Pro extension (`licenser-pro.php`, `LicenserPro\` PSR-4 namespace, `LICENSER_PRO_*` constants, `licenser_pro_settings` option, and `licenser_pro_activity_logs` / `licenser_pro_email_logs` tables). Free checks `defined('LICENSER_PRO_VERSION')` only for non-breaking UI indicators (`PRO` menu badge and Addons card).
+`licenser-pro` (`LicenserWP/licenser-pro`) is the companion Pro extension (`licenser-pro.php`, `LicenserPro\` PSR-4 namespace, `LICENSER_PRO_*` constants, `licenser_pro_settings` option, and `licenser_pro_activity_logs` / `licenser_pro_email_logs` tables). Free checks `defined('LICENSER_PRO_VERSION')` for UI indicators. The Store Integrations registry always supplies WooCommerce Lite, EDD, and SureCart base metadata (`is_pro => true`, `available => false`). Without Pro, EDD appears once in Store Integrations with a Pro badge, Requires Licenser Pro / Get Pro, and no Coming Soon switch; the separate Pro showcase previews the other nine modules. With Pro active, its `licenser_integrations` filter enables EDD's implementation, retaining the base name, description, icon, and features alongside the live toggle and settings supplied by Pro. EDD executable code remains owned by Pro. SureCart is also an opt-in Pro store integration: Free supplies an unavailable Pro Extension card; Pro registers its callbacks and Settings → SureCart tab through the same registry. SureCart product and price mappings live in `licenser_pro_surecart_mappings`, quantity mode in `licenser_pro_settings`, and UUID purchase references in non-autoloaded Pro options whose integer row IDs are stored as license `source_id` values. Purchase revocation suspends only that purchase's SureCart licenses. Free's schema and public SDK contract are unchanged. Addon grids containing a single card span the full row to avoid an empty column.
 
 When developing `licenser-pro`:
 1. Hook into `licenser_loaded` (or check `class_exists('Licenser')` on `plugins_loaded`) and show a clean admin notice if Free is missing.

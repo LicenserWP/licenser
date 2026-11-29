@@ -166,7 +166,7 @@ if ( $licenser_wc_enabled ) {
 									<span class="licenser-setting-row__title"><?php esc_html_e( 'Generation Method', 'licenser' ); ?></span>
 									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Choose the algorithm used for generating unique license tokens.', 'licenser' ); ?></p>
 								</div>
-								<div class="licenser-radio-cards">
+								<div class="licenser-radio-cards licenser-radio-cards--2">
 									<label class="licenser-radio-card">
 										<input name="license_generate_method" type="radio" value="microtime" <?php checked( $licenser_generate_method, 'microtime' ); ?> />
 										<span class="licenser-radio-card__title"><?php esc_html_e( 'Microtime Hash', 'licenser' ); ?></span>
@@ -182,6 +182,21 @@ if ( $licenser_wc_enabled ) {
 										<span class="licenser-radio-card__title"><?php esc_html_e( 'UUID v4', 'licenser' ); ?></span>
 										<span class="licenser-radio-card__desc"><?php esc_html_e( 'Standard RFC 4122 UUID', 'licenser' ); ?></span>
 									</label>
+									<label class="licenser-radio-card">
+										<input name="license_generate_method" type="radio" value="pattern" <?php checked( $licenser_generate_method, 'pattern' ); ?> />
+										<span class="licenser-radio-card__title"><?php esc_html_e( 'Custom Pattern / Mask', 'licenser' ); ?></span>
+										<span class="licenser-radio-card__desc"><?php esc_html_e( 'Format keys using a custom mask like PROD-XXXX-XXXX-XXXX', 'licenser' ); ?></span>
+									</label>
+								</div>
+							</div>
+
+							<div class="licenser-setting-row" id="licenser-key-pattern-row" <?php echo 'pattern' !== $licenser_generate_method ? 'hidden' : ''; ?>>
+								<div class="licenser-setting-row__info">
+									<label for="license_code_pattern"><?php esc_html_e( 'Key Pattern / Mask', 'licenser' ); ?></label>
+									<p class="licenser-setting-row__desc" id="licenser-key-pattern-help"><?php esc_html_e( 'X or * = uppercase alphanumeric; x = lowercase alphanumeric; # = digit; A = uppercase letter; a = lowercase letter. Other characters, such as -, _ and /, stay as separators. Use Key Prefix for fixed text.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-field">
+									<input type="text" name="license_code_pattern" id="license_code_pattern" class="licenser-mono" aria-describedby="licenser-key-pattern-help" value="<?php echo esc_attr( $licenser_settings['license_code_pattern'] ?? 'XXXX-XXXX-XXXX-XXXX' ); ?>" />
 								</div>
 							</div>
 
@@ -198,7 +213,7 @@ if ( $licenser_wc_enabled ) {
 							<div class="licenser-setting-row">
 								<div class="licenser-setting-row__info">
 									<span class="licenser-setting-row__title"><?php esc_html_e( 'Live Sample Preview', 'licenser' ); ?></span>
-									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Preview updates immediately as you adjust prefix, algorithm, or length.', 'licenser' ); ?></p>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Preview updates immediately as you adjust prefix, algorithm, pattern, or length.', 'licenser' ); ?></p>
 								</div>
 								<div class="licenser-key-preview">
 									<code id="licenser-sample-key" class="licenser-key-preview__code"></code>

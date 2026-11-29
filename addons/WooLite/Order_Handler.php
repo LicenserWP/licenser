@@ -381,7 +381,7 @@ class Order_Handler {
 			$created_keys = [];
 
 			for ( $i = 0; $i < $keys_to_create; $i++ ) {
-				$license_key = License::instance()->generate_key();
+				$license_key = License::instance()->generate_key( $licenser_product_id );
 
 				$license_id = License::instance()->create(
 					[

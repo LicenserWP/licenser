@@ -54,6 +54,7 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 					$licenser_int_icon_style = isset( $licenser_int['icon_style'] ) ? sanitize_key( (string) $licenser_int['icon_style'] ) : 'blue';
 					$licenser_int_features   = isset( $licenser_int['features'] ) && is_array( $licenser_int['features'] ) ? $licenser_int['features'] : [];
 					$licenser_int_available  = $licenser_addons->is_available( $licenser_int_slug );
+					$licenser_int_is_pro     = ! $licenser_int_available && ! empty( $licenser_int['is_pro'] );
 					$licenser_int_enabled    = $licenser_addons->is_enabled( $licenser_int_slug );
 					$licenser_int_dep_active = $licenser_addons->is_dependency_active( $licenser_int_slug );
 					$licenser_int_dep_name   = isset( $licenser_int['dependency_name'] ) ? (string) $licenser_int['dependency_name'] : '';
@@ -71,7 +72,9 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 									<span class="dashicons <?php echo esc_attr( $licenser_int_icon ); ?>"></span>
 								</span>
 
-								<?php if ( ! $licenser_int_available ) : ?>
+								<?php if ( $licenser_int_is_pro ) : ?>
+									<span class="licenser-badge licenser-badge--accent"><?php esc_html_e( 'Pro', 'licenser' ); ?></span>
+								<?php elseif ( ! $licenser_int_available ) : ?>
 									<span class="licenser-badge licenser-badge--inactive">
 										<?php esc_html_e( 'Coming Soon', 'licenser' ); ?>
 									</span>
@@ -115,7 +118,9 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 
 						<div class="licenser-addon-card__footer">
 							<div class="licenser-addon-card__footer-left">
-								<?php if ( $licenser_int_available ) : ?>
+								<?php if ( $licenser_int_is_pro ) : ?>
+									<span class="licenser-addon-card__meta"><?php esc_html_e( 'Requires Licenser Pro', 'licenser' ); ?></span>
+								<?php elseif ( $licenser_int_available ) : ?>
 									<?php if ( '' !== $licenser_int_settings ) : ?>
 										<a href="<?php echo esc_url( $licenser_int_settings ); ?>" class="licenser-btn licenser-btn--secondary licenser-btn--sm licenser-addon-configure-btn" <?php echo ! $licenser_int_enabled ? 'hidden' : ''; ?>>
 											<span class="dashicons dashicons-admin-settings"></span>
@@ -133,7 +138,11 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 							</div>
 
 							<div class="licenser-addon-toggle">
-								<?php if ( $licenser_int_available ) : ?>
+								<?php if ( $licenser_int_is_pro ) : ?>
+									<a href="<?php echo esc_url( 'https://addonmaster.com/' ); ?>" target="_blank" rel="noopener noreferrer" class="licenser-btn licenser-btn--secondary licenser-btn--sm">
+										<?php esc_html_e( 'Get Pro', 'licenser' ); ?> <span class="dashicons dashicons-external" aria-hidden="true"></span>
+									</a>
+								<?php elseif ( $licenser_int_available ) : ?>
 									<span class="licenser-addon-toggle__label">
 										<?php echo $licenser_int_enabled ? esc_html__( 'Enabled', 'licenser' ) : esc_html__( 'Disabled', 'licenser' ); ?>
 									</span>
@@ -166,6 +175,150 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 			 */
 			do_action( 'licenser_addons_after_store_integrations' );
 			?>
+
+			<?php if ( ! $licenser_pro_active ) : ?>
+				<?php
+				$licenser_pro_showcase = [
+					[
+						'name'        => __( 'Staging & Local Domain Exemptions', 'licenser' ),
+						'icon'        => 'dashicons-admin-site-alt3',
+						'icon_style'  => 'teal',
+						'description' => __( 'Allow activations on localhost, .local/.test, and managed staging hosts without consuming production site slots.', 'licenser' ),
+						'features'    => [
+							__( 'Automatic localhost, RFC1918, and .local/.test detection', 'licenser' ),
+							__( 'Built-in WP Engine, Kinsta, Cloudways & Pantheon rules', 'licenser' ),
+							__( 'Custom wildcard rules with live domain tester', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Automated Expiry & Renewal Emails', 'licenser' ),
+						'icon'        => 'dashicons-email-alt',
+						'icon_style'  => 'amber',
+						'description' => __( 'Send scheduled renewal reminders before and after license expiration with merge tags and dedupe logs.', 'licenser' ),
+						'features'    => [
+							__( 'Customizable day offsets (e.g. 30, 7, 1, -1 days)', 'licenser' ),
+							__( 'Rich merge tags with direct renewal & portal links', 'licenser' ),
+							__( 'Duplicate-send protection and email logs', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'WooCommerce Renewals & Plan Upgrades', 'licenser' ),
+						'icon'        => 'dashicons-update-alt',
+						'icon_style'  => 'purple',
+						'description' => __( 'Enable one-click key renewals with optional discounts and in-place tier upgrades with proration.', 'licenser' ),
+						'features'    => [
+							__( 'In-place renewal links that extend existing keys', 'licenser' ),
+							__( 'Seamless tier upgrades with automatic value proration', 'licenser' ),
+							__( 'One-click Renew & Upgrade actions in My Account', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Activity, Audit & Download Logs', 'licenser' ),
+						'icon'        => 'dashicons-list-view',
+						'icon_style'  => 'blue',
+						'description' => __( 'Track activations, deactivations, failed checks, ZIP downloads, renewals, and edits with CSV export.', 'licenser' ),
+						'features'    => [
+							__( 'Searchable audit feed with severity filters & CSV export', 'licenser' ),
+							__( 'Per-license timeline embedded on Edit License', 'licenser' ),
+							__( 'Optional IP anonymization and auto-retention pruning', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Client SDK Insights & Feedback', 'licenser' ),
+						'icon'        => 'dashicons-chart-bar',
+						'icon_style'  => 'green',
+						'description' => __( 'Collect privacy-safe plugin adoption, PHP/WP environment versions, and uninstall feedback from Client SDK.', 'licenser' ),
+						'features'    => [
+							__( 'Native LicenserWP/client telemetry routes', 'licenser' ),
+							__( 'Version, PHP, and WordPress adoption breakdown', 'licenser' ),
+							__( 'Uninstall reason analytics without storing PII', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Outbound Webhooks', 'licenser' ),
+						'icon'        => 'dashicons-rss',
+						'icon_style'  => 'blue',
+						'description' => __( 'Push HMAC-SHA256 signed license and release lifecycle events to Zapier, n8n, Slack, or custom apps.', 'licenser' ),
+						'features'    => [
+							__( 'HMAC-SHA256 signatures with SSRF host validation', 'licenser' ),
+							__( 'Per-event subscriptions with live Test Ping', 'licenser' ),
+							__( '30-day delivery audit trail with response timings', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Scoped External API Keys', 'licenser' ),
+						'icon'        => 'dashicons-admin-network',
+						'icon_style'  => 'purple',
+						'description' => __( 'Generate hash-only API keys for CI/CD release publishing, GitHub Actions, and external automation.', 'licenser' ),
+						'features'    => [
+							__( 'Granular read, licenses:write & releases:write scopes', 'licenser' ),
+							__( 'One-time reveal with SHA-256 hash-only storage', 'licenser' ),
+							__( 'Ready-to-use GitHub Actions release publisher route', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Bundles & All-Access Passes', 'licenser' ),
+						'icon'        => 'dashicons-screenoptions',
+						'icon_style'  => 'teal',
+						'description' => __( 'Let a single license key unlock multiple plugins/themes or grant an All-Access pass automatically.', 'licenser' ),
+						'features'    => [
+							__( 'Map any primary product to bundled child products', 'licenser' ),
+							__( 'All-Access mode automatically unlocks future products', 'licenser' ),
+							__( 'Works seamlessly across activation, updates & downloads', 'licenser' ),
+						],
+					],
+					[
+						'name'        => __( 'Standalone Customer Portal & Support Roles', 'licenser' ),
+						'icon'        => 'dashicons-admin-users',
+						'icon_style'  => 'green',
+						'description' => __( 'Passwordless magic-link portal and dedicated support agent roles for team delegation.', 'licenser' ),
+						'features'    => [
+							__( 'Drop-in [licenser_pro_portal] shortcode for any page', 'licenser' ),
+							__( 'Signed HttpOnly magic-link sessions with expiry TTL', 'licenser' ),
+							__( 'Dedicated Licenser Support Agent WordPress role', 'licenser' ),
+						],
+					],
+				];
+				?>
+				<div class="licenser-section-header licenser-section-header--spaced">
+					<h2>
+						<?php esc_html_e( 'Licenser Pro Features & Addons', 'licenser' ); ?>
+						<span class="licenser-badge licenser-badge--accent"><?php esc_html_e( 'Pro Addon', 'licenser' ); ?></span>
+					</h2>
+					<p><?php esc_html_e( 'Upgrade to Licenser Pro to unlock advanced licensing policies, automated customer workflows, and enterprise scale.', 'licenser' ); ?></p>
+				</div>
+
+				<div class="licenser-addons-grid licenser-addons-grid--2col">
+					<?php foreach ( $licenser_pro_showcase as $licenser_pro_feature ) : ?>
+						<div class="licenser-addon-card">
+							<div class="licenser-addon-card__body">
+								<div class="licenser-addon-card__top">
+									<span class="licenser-addon-card__icon licenser-kpi-card__icon--<?php echo esc_attr( $licenser_pro_feature['icon_style'] ); ?>" aria-hidden="true">
+										<span class="dashicons <?php echo esc_attr( $licenser_pro_feature['icon'] ); ?>"></span>
+									</span>
+									<span class="licenser-badge licenser-badge--accent"><?php esc_html_e( 'Pro Feature', 'licenser' ); ?></span>
+								</div>
+								<h3><?php echo esc_html( $licenser_pro_feature['name'] ); ?></h3>
+								<p><?php echo esc_html( $licenser_pro_feature['description'] ); ?></p>
+								<ul class="licenser-feature-list">
+									<?php foreach ( $licenser_pro_feature['features'] as $licenser_pro_benefit ) : ?>
+										<li>
+											<span class="dashicons dashicons-yes" aria-hidden="true"></span>
+											<?php echo esc_html( $licenser_pro_benefit ); ?>
+										</li>
+									<?php endforeach; ?>
+								</ul>
+							</div>
+							<div class="licenser-addon-card__footer">
+								<span class="licenser-addon-card__meta"><?php esc_html_e( 'Requires Licenser Pro', 'licenser' ); ?></span>
+								<a href="<?php echo esc_url( 'https://addonmaster.com/' ); ?>" target="_blank" rel="noopener noreferrer" class="licenser-btn licenser-btn--secondary licenser-btn--sm">
+									<?php esc_html_e( 'Get Pro', 'licenser' ); ?> <span class="dashicons dashicons-external" aria-hidden="true"></span>
+								</a>
+							</div>
+						</div>
+					<?php endforeach; ?>
+				</div>
+			<?php endif; ?>
 
 			<!-- Section 2: Developer SDK & Extensions -->
 			<div class="licenser-section-header licenser-section-header--spaced">

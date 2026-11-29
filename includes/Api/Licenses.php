@@ -289,8 +289,10 @@ class Licenses extends RestController {
 	 * @param WP_REST_Request $request Full data about the request.
 	 * @return WP_REST_Response
 	 */
-	public function generate_key( $request ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found
-		return rest_ensure_response( License::instance()->generate_key() );
+	public function generate_key( $request ) {
+		$product_id = absint( $request->get_param( 'product_id' ) );
+
+		return rest_ensure_response( License::instance()->generate_key( $product_id ) );
 	}
 
 	/**
@@ -413,7 +415,7 @@ class Licenses extends RestController {
 					'end_date'     => $is_lifetime ? null : $end_date,
 					'is_lifetime'  => $is_lifetime,
 					'domain_limit' => absint( $domain_limit ),
-					'license_key'  => $license_model->generate_key(),
+					'license_key'  => $license_model->generate_key( $product_id ),
 				]
 			);
 

@@ -20,6 +20,7 @@ class Admin {
 	 */
 	public function __construct() {
 		new Admin\Menu();
+		new Admin\Diagnostics();
 
 		add_filter( 'plugin_action_links_' . plugin_basename( LICENSER_FILE ), [ $this, 'action_links' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );

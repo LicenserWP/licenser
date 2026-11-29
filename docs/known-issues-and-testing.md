@@ -105,7 +105,55 @@ Whole-file imports are not transactional. If a release, customer metadata, or do
 
 ---
 
-## 5. Historical Verification Record (2026-11-26)
+## 5. Server Health & Security Diagnostics (2026-11-28)
+
+Implemented in Free: public `GET /licenser/v1/public/ping`, `Admin\Diagnostics`, three native Site Health tests, and **SDK Studio → System Health** with fresh re-check by page reload. The release manifest includes the new diagnostics class. Existing SDK routes and the database schema remain unchanged. See [architecture](architecture.md#6-uploads-options--caching) for the actual six-table inventory and the limits of the read-only archive probe.
+
+Verification commands and results in this session:
+
+- `php -l includes/Api/Public_Apis.php`, `php -l includes/Admin.php`, `php -l includes/Admin/Diagnostics.php`, `php -l includes/Admin/templates/tools/tools.php`, and `php -l tests/smoke.php`: passed.
+- `node --check assets/js/admin.js`: passed.
+- `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary`: passed, **0 errors / 0 warnings**, all 41 PHP files.
+- `python3 -B tests/test_import.py`: **31 tests passed**.
+- `python3 -B tests/test_release.py`: **15 tests passed**, reproducible **61-file** runtime ZIP. The duplicate-ZIP fixture emits its expected Python `UserWarning`.
+- `php /private/tmp/licenser-health-check.php`: **145 assertions passed** using temporary WordPress/HTTP/database doubles and disposable filesystem fixtures. Exercised public ping registration/payload; REST success, invalid JSON/status, auth/firewall failures, redirects and transport errors; archive 200/206, 403/404, redirects, missing files and empty storage; exact prepared table lookups and a missing table; native Site Health status mapping/escaping; report shape; Nginx configuration; template rendering for all tabs; and denial of diagnostic details/probes to users without `manage_options`. The harness is a session-only artifact, outside the release/repository, and is not live WordPress verification.
+- `php tests/smoke.php`: exits successfully at its `ABSPATH` guard outside WordPress; this alone does **not** execute smoke assertions. The smoke test now additionally dispatches the ping route and verifies its response contract.
+- The real smoke command (`php -d mysqli.default_socket="/Users/akshuvo/Library/Application Support/Local/run/vq5NUpMTM/mysql/mysqld.sock" /opt/homebrew/bin/wp --path="/Users/akshuvo/Local Sites/addonmaster-portal/app/public" --url="http://portal-addonmaster.local" eval-file tests/smoke.php`) failed with **Error establishing a database connection**. `curl -I --max-time 10 http://portal-addonmaster.local/` could not connect. Live smoke, loopback/DB behavior, WordPress Plugin Check, and browser/visual verification remain **unverified**.
+
+When the local portal is available, verify the anonymous ping, all three Licenser Site Health results, the System Health tab on desktop/mobile, keyboard tabs and re-run navigation, and authenticated/unauthorized screen access. Confirm real server denial of an existing ZIP before trusting storage protection; do not test against production.
+
+## 6. Custom License Key Patterns & Masks (2026-11-28)
+
+Implemented in Free with no schema change: sanitized global mask settings, all six token forms, prefix support, product post-meta override precedence, product-aware manual/bulk/model/WooLite issuance, and the conditional Settings → General field with live preview. The four generation cards use a two-column grid that collapses on mobile. Existing generation methods and public SDK contracts remain unchanged. See [the mask contract](integrations.md#custom-license-key-patterns-free) for tokens and the post-meta lookup's ID semantics.
+
+Verification commands and results:
+
+```sh
+php -l includes/models/Settings.php
+php -l includes/models/License.php
+php -l includes/Api/Licenses.php
+php -l includes/Admin/templates/settings/settings.php
+php -l addons/WooLite/Order_Handler.php
+node --check assets/js/admin.js
+"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary
+python3 tests/test_import.py
+python3 tests/test_release.py
+python3 -B tests/test_patterns.py
+git diff --check
+```
+
+All syntax checks passed; strict PHPCS passed across **41 PHP files, 0 errors / 0 warnings**. Import tests passed **31/31**, release tests **15/15** (reproducible **61-file** package; the duplicate-ZIP fixture emits its expected `UserWarning`), and the new pattern suite **10/10**. The pattern suite runs the actual PHP settings/model/admin API classes with isolated WordPress/database doubles, covering token alphabet bounds, separators including UTF-8, fresh random keys, sanitization/defaults, override precedence, existing method compatibility, prefix handling, product-ID forwarding, automatic/bulk creation, and admin permissions. Its Node harness exercises the actual preview function's tokens, empty fallback, method switching, field visibility, and character-limit state. These are isolated checks, not live WordPress/browser verification.
+
+The local-only integration commands below were attempted and both failed with **Error establishing a database connection**:
+
+```sh
+php -d mysqli.default_socket="/Users/akshuvo/Library/Application Support/Local/run/vq5NUpMTM/mysql/mysqld.sock" /opt/homebrew/bin/wp --path="/Users/akshuvo/Local Sites/addonmaster-portal/app/public" --url="http://portal-addonmaster.local" eval-file tests/smoke.php
+php -d mysqli.default_socket="/Users/akshuvo/Library/Application Support/Local/run/vq5NUpMTM/mysql/mysqld.sock" /opt/homebrew/bin/wp --path="/Users/akshuvo/Local Sites/addonmaster-portal/app/public" --url="http://portal-addonmaster.local" plugin check licenser --include-experimental
+```
+
+`curl -I --max-time 10 http://portal-addonmaster.local/` also could not connect. Live smoke, Plugin Check, real REST/database behavior, and visual verification remain **unverified**. When LocalWP is available, verify Settings mask show/hide, save/reload, prefix + preview, all four methods, desktop/mobile layout, keyboard controls, manual/bulk generation with product overrides, and store issuance using disposable records. No production requests were made.
+
+## 7. Historical Verification Record (2026-11-26)
 
 ### Static, Plugin Check & WP.org Release Packaging Checks (Post UI/UX Redesign & Feature Pass)
 - `php -l` across all first-party PHP files (including `tests/smoke.php`): **PASS** (0 errors).

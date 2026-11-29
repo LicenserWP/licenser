@@ -6,6 +6,7 @@
  */
 
 use Licenser\Models\Product;
+use Licenser\Admin\Diagnostics;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -25,7 +26,8 @@ $licenser_products      = $licenser_product_model->get_all(
 $licenser_products      = is_array( $licenser_products ) ? $licenser_products : [];
 
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab & product preselection query args.
-$licenser_active_tab = isset( $_GET['tab'] ) && 'diagnostics' === sanitize_key( wp_unslash( $_GET['tab'] ) ) ? 'diagnostics' : 'sdk';
+$licenser_active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'sdk';
+$licenser_active_tab = in_array( $licenser_active_tab, [ 'sdk', 'diagnostics', 'health' ], true ) ? $licenser_active_tab : 'sdk';
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 $licenser_preselect_uuid = isset( $_GET['product_uuid'] ) ? sanitize_text_field( wp_unslash( $_GET['product_uuid'] ) ) : '';
 
@@ -52,6 +54,12 @@ $licenser_diag_placeholder = wp_json_encode(
 	],
 	JSON_PRETTY_PRINT
 );
+$licenser_health_url       = admin_url( 'admin.php?page=licenser-sdk-generator&tab=health' );
+$licenser_health_report    = [];
+if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) ) {
+	$licenser_diagnostics   = new Diagnostics( false );
+	$licenser_health_report = $licenser_diagnostics->get_diagnostics_report();
+}
 ?>
 <div class="wrap licenser-wrap">
 	<div class="licenser-app">
@@ -73,6 +81,10 @@ $licenser_diag_placeholder = wp_json_encode(
 					<button type="button" id="licenser-tab-btn-diagnostics" class="licenser-pill <?php echo 'diagnostics' === $licenser_active_tab ? 'is-active' : ''; ?>" data-licenser-tab="diagnostics" data-licenser-tab-sync="1" role="tab" aria-controls="licenser-tab-diagnostics" aria-selected="<?php echo 'diagnostics' === $licenser_active_tab ? 'true' : 'false'; ?>">
 						<span class="dashicons dashicons-rest-api" aria-hidden="true"></span>
 						<?php esc_html_e( 'API Diagnostics', 'licenser' ); ?>
+					</button>
+					<button type="button" id="licenser-tab-btn-health" class="licenser-pill <?php echo 'health' === $licenser_active_tab ? 'is-active' : ''; ?>" data-licenser-tab="health" data-licenser-tab-sync="1" role="tab" aria-controls="licenser-tab-health" aria-selected="<?php echo 'health' === $licenser_active_tab ? 'true' : 'false'; ?>">
+						<span class="dashicons dashicons-heart" aria-hidden="true"></span>
+						<?php esc_html_e( 'System Health', 'licenser' ); ?>
 					</button>
 				</div>
 			</div>
@@ -353,6 +365,112 @@ $licenser_diag_placeholder = wp_json_encode(
 						<pre id="licenser-diag-output" class="licenser-json-output"><?php echo esc_html( (string) $licenser_diag_placeholder ); ?></pre>
 					</div>
 				</div>
+			</div>
+
+			<div id="licenser-tab-health" class="licenser-tab-panel <?php echo 'health' === $licenser_active_tab ? 'is-active' : ''; ?>" role="tabpanel" aria-labelledby="licenser-tab-btn-health" data-licenser-health-url="<?php echo 'health' !== $licenser_active_tab ? esc_url( $licenser_health_url ) : ''; ?>">
+				<?php if ( $licenser_health_report ) : ?>
+					<?php
+					$licenser_health_kpis = [
+						[
+							'label' => __( 'REST API Status', 'licenser' ),
+							'value' => 'good' === $licenser_health_report['rest_api']['status'] ? __( 'Reachable', 'licenser' ) : __( 'Warning', 'licenser' ),
+							'meta'  => __( 'Public ping loopback', 'licenser' ),
+							'icon'  => 'rest-api',
+							'color' => 'blue',
+						],
+						[
+							'label' => __( 'ZIP Storage Protection', 'licenser' ),
+							'value' => 'good' === $licenser_health_report['storage_security']['status'] ? __( 'Protected', 'licenser' ) : ( $licenser_diagnostics->is_nginx() && 'critical' === $licenser_health_report['storage_security']['status'] ? __( 'Needs Nginx Rule', 'licenser' ) : __( 'Needs Attention', 'licenser' ) ),
+							'meta'  => __( 'Direct archive access', 'licenser' ),
+							'icon'  => 'shield',
+							'color' => 'green',
+						],
+						[
+							'label' => __( 'Database Tables', 'licenser' ),
+							/* translators: 1: Verified table count, 2: Expected table count. */
+							'value' => sprintf( __( '%1$d/%2$d Verified', 'licenser' ), $licenser_health_report['database']['verified'], $licenser_health_report['database']['total'] ),
+							'meta'  => __( 'Core Licenser schema', 'licenser' ),
+							'icon'  => 'database',
+							'color' => 'purple',
+						],
+						[
+							'label' => __( 'PHP & Server', 'licenser' ),
+							'value' => 'PHP ' . PHP_VERSION,
+							/* translators: 1: MySQL or MariaDB version, 2: PHP memory limit. */
+							'meta'  => sprintf( __( 'MySQL / MariaDB %1$s · Memory %2$s', 'licenser' ), $licenser_health_report['environment']['details']['MySQL / MariaDB'], $licenser_health_report['environment']['details'][ __( 'Memory', 'licenser' ) ] ),
+							'icon'  => 'desktop',
+							'color' => 'teal',
+						],
+					];
+					?>
+					<div class="licenser-kpi-grid licenser-health-kpis">
+						<?php foreach ( $licenser_health_kpis as $licenser_kpi ) : ?>
+							<div class="licenser-kpi-card">
+								<div class="licenser-kpi-card__top">
+									<span class="licenser-kpi-card__label"><?php echo esc_html( $licenser_kpi['label'] ); ?></span>
+									<span class="licenser-kpi-card__icon licenser-kpi-card__icon--<?php echo esc_attr( $licenser_kpi['color'] ); ?>" aria-hidden="true"><span class="dashicons dashicons-<?php echo esc_attr( $licenser_kpi['icon'] ); ?>"></span></span>
+								</div>
+								<div class="licenser-kpi-card__value"><?php echo esc_html( $licenser_kpi['value'] ); ?></div>
+								<div class="licenser-kpi-card__meta"><?php echo esc_html( $licenser_kpi['meta'] ); ?></div>
+							</div>
+						<?php endforeach; ?>
+					</div>
+					<div class="licenser-card">
+						<div class="licenser-card__header">
+							<div class="licenser-card__title-group">
+								<h2><?php esc_html_e( 'Diagnostic Findings', 'licenser' ); ?></h2>
+								<p class="licenser-card__subtitle"><?php esc_html_e( 'Fresh read-only checks of your license server. These checks also appear in Tools → Site Health under Licenser.', 'licenser' ); ?></p>
+							</div>
+						</div>
+						<div class="licenser-card__body">
+							<?php foreach ( $licenser_health_report as $licenser_check ) : ?>
+								<?php
+								$licenser_badges        = [
+									'good'     => 'active',
+									'warning'  => 'warning',
+									'critical' => 'expired',
+								];
+								$licenser_status_labels = [
+									'good'     => __( 'Good', 'licenser' ),
+									'warning'  => __( 'Warning', 'licenser' ),
+									'critical' => __( 'Critical', 'licenser' ),
+								];
+								?>
+								<div class="licenser-setting-row">
+									<div class="licenser-setting-row__info">
+										<h3 class="licenser-setting-row__title"><?php echo esc_html( $licenser_check['label'] ); ?></h3>
+										<span class="licenser-badge licenser-badge--<?php echo esc_attr( $licenser_badges[ $licenser_check['status'] ] ); ?>"><?php echo esc_html( $licenser_status_labels[ $licenser_check['status'] ] ); ?></span>
+									</div>
+									<div>
+										<p><?php echo esc_html( $licenser_check['message'] ); ?></p>
+										<ul>
+											<?php foreach ( $licenser_check['details'] as $licenser_detail_label => $licenser_detail_value ) : ?>
+												<li><strong><?php echo esc_html( $licenser_detail_label ); ?>:</strong> <?php echo esc_html( $licenser_detail_value ); ?></li>
+											<?php endforeach; ?>
+										</ul>
+										<?php if ( $licenser_check['recommendation'] ) : ?>
+											<p><strong><?php esc_html_e( 'Recommendation:', 'licenser' ); ?></strong> <?php echo esc_html( $licenser_check['recommendation'] ); ?></p>
+										<?php endif; ?>
+									</div>
+								</div>
+							<?php endforeach; ?>
+							<?php if ( $licenser_diagnostics->is_nginx() ) : ?>
+								<p><?php esc_html_e( 'Ask your host to add this rule inside the Nginx server block and reload Nginx. Check for conflicting locations and confirm the entire storage path is denied.', 'licenser' ); ?></p>
+								<div class="licenser-code-window">
+									<div class="licenser-code-chrome"><span class="licenser-code-chrome__file"><?php esc_html_e( 'Nginx storage protection', 'licenser' ); ?></span></div>
+									<pre class="licenser-json-output"><code><?php echo esc_html( $licenser_diagnostics->get_nginx_rule() ); ?></code></pre>
+								</div>
+							<?php endif; ?>
+						</div>
+						<div class="licenser-card__footer">
+							<a id="licenser-health-refresh" class="licenser-btn licenser-btn--primary" href="<?php echo esc_url( $licenser_health_url ); ?>"><span class="dashicons dashicons-update" aria-hidden="true"></span><?php esc_html_e( 'Re-run Health Checks', 'licenser' ); ?></a>
+						</div>
+					</div>
+				<?php elseif ( ! current_user_can( 'manage_options' ) ) : ?>
+					<p><?php esc_html_e( 'Only administrators can view server diagnostics.', 'licenser' ); ?></p>
+				<?php else : ?>
+					<a class="licenser-btn" href="<?php echo esc_url( $licenser_health_url ); ?>"><?php esc_html_e( 'Run Health Checks', 'licenser' ); ?></a>
+				<?php endif; ?>
 			</div>
 		</div>
 	</div>

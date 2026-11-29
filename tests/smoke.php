@@ -42,10 +42,16 @@ foreach ( $licenser_expected_tables as $licenser_table_name ) {
 $licenser_rest_server = rest_get_server();
 $licenser_routes      = array_keys( $licenser_rest_server->get_routes() );
 
-foreach ( [ '/licenser/v1/products', '/licenser/v1/licenses', '/licenser/v1/settings' ] as $licenser_route ) {
+foreach ( [ '/licenser/v1/products', '/licenser/v1/licenses', '/licenser/v1/settings', '/licenser/v1/public/ping' ] as $licenser_route ) {
 	if ( ! in_array( $licenser_route, $licenser_routes, true ) ) {
 		WP_CLI::error( 'Missing expected REST API route: ' . $licenser_route );
 	}
+}
+
+$licenser_ping      = rest_do_request( new WP_REST_Request( 'GET', '/licenser/v1/public/ping' ) );
+$licenser_ping_data = $licenser_ping->get_data();
+if ( 200 !== $licenser_ping->get_status() || 'ok' !== ( $licenser_ping_data['status'] ?? '' ) || LICENSER_VERSION !== ( $licenser_ping_data['version'] ?? '' ) || ! is_int( $licenser_ping_data['timestamp'] ?? null ) ) {
+	WP_CLI::error( 'The public ping route did not return the expected heartbeat contract.' );
 }
 
 WP_CLI::success( 'Installed Licenser ZIP activated cleanly; all 6 tables and REST routes verified.' );

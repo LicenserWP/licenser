@@ -33,6 +33,16 @@ class Public_Apis extends RestController {
 	 * @return void
 	 */
 	public function register_routes() {
+		register_rest_route(
+			$this->namespace,
+			'/' . $this->rest_base . '/ping',
+			[
+				'methods'             => WP_REST_Server::READABLE,
+				'callback'            => [ $this, 'ping' ],
+				'permission_callback' => '__return_true',
+			]
+		);
+
 		// Get product metadata & latest release info by UUID.
 		register_rest_route(
 			$this->namespace,
@@ -112,6 +122,19 @@ class Public_Apis extends RestController {
 				],
 			]
 		);
+	}
+
+	/**
+	 * Return a public, read-only server heartbeat.
+	 *
+	 * @return array
+	 */
+	public function ping() {
+		return [
+			'status'    => 'ok',
+			'timestamp' => time(),
+			'version'   => LICENSER_VERSION,
+		];
 	}
 
 	/**

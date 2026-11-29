@@ -29,6 +29,7 @@ class Settings {
 		return [
 			'license_code_prefix'                => '',
 			'license_generate_method'            => 'microtime',
+			'license_code_pattern'               => 'XXXX-XXXX-XXXX-XXXX',
 			'license_code_character_limit'       => 32,
 			'hide_wclm_info_from_cart'           => '',
 			'hide_wclm_info_from_ordermeta'      => '',
@@ -78,10 +79,15 @@ class Settings {
 		$data     = is_array( $data ) ? $data : [];
 		$existing = $this->get_all();
 
-		$allowed_methods = [ 'microtime', 'wp_generate', 'uuid' ];
+		$allowed_methods = [ 'microtime', 'wp_generate', 'uuid', 'pattern' ];
 		$method          = isset( $data['license_generate_method'] ) ? sanitize_key( $data['license_generate_method'] ) : 'microtime';
 		if ( ! in_array( $method, $allowed_methods, true ) ) {
 			$method = 'microtime';
+		}
+
+		$pattern = isset( $data['license_code_pattern'] ) && is_string( $data['license_code_pattern'] ) ? trim( sanitize_text_field( $data['license_code_pattern'] ) ) : '';
+		if ( '' === $pattern ) {
+			$pattern = 'XXXX-XXXX-XXXX-XXXX';
 		}
 
 		$char_limit = isset( $data['license_code_character_limit'] ) ? absint( $data['license_code_character_limit'] ) : 32;
@@ -106,6 +112,7 @@ class Settings {
 		$sanitized = [
 			'license_code_prefix'                => isset( $data['license_code_prefix'] ) ? sanitize_text_field( $data['license_code_prefix'] ) : '',
 			'license_generate_method'            => $method,
+			'license_code_pattern'               => $pattern,
 			'license_code_character_limit'       => $char_limit,
 			'hide_wclm_info_from_cart'           => ( isset( $data['hide_wclm_info_from_cart'] ) && 'on' === $data['hide_wclm_info_from_cart'] ) ? 'on' : '',
 			'hide_wclm_info_from_ordermeta'      => ( isset( $data['hide_wclm_info_from_ordermeta'] ) && 'on' === $data['hide_wclm_info_from_ordermeta'] ) ? 'on' : '',

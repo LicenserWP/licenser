@@ -11,6 +11,7 @@ assets/css/admin.css
 assets/js/admin.js
 composer.json
 includes/Admin.php
+includes/Admin/Diagnostics.php
 includes/Admin/LicensesListTable.php
 includes/Admin/Menu.php
 includes/Admin/MigrationData.php

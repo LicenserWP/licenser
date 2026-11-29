@@ -91,7 +91,7 @@ class Addons {
 			'edd'         => [
 				'slug'             => 'edd',
 				'name'             => __( 'Easy Digital Downloads', 'licenser' ),
-				'badge_origin'     => __( 'Coming Soon', 'licenser' ),
+				'badge_origin'     => __( 'Pro Extension', 'licenser' ),
 				'description'      => __( 'Connect Easy Digital Downloads products to Licenser for automated license generation, purchase receipts, and customer self-service.', 'licenser' ),
 				'icon'             => 'dashicons-download',
 				'icon_style'       => 'blue',
@@ -101,12 +101,35 @@ class Addons {
 					return class_exists( 'Easy_Digital_Downloads' );
 				},
 				'available'        => false,
+				'is_pro'           => true,
 				'default_enabled'  => false,
 				'settings_url'     => '',
 				'features'         => [
 					__( 'Map EDD Downloads & Variable Prices to Licenser packages', 'licenser' ),
 					__( 'Automatic license key delivery on payment completion', 'licenser' ),
 					__( 'Zero-overhead conditional loading when disabled', 'licenser' ),
+				],
+			],
+			'surecart'    => [
+				'slug'             => 'surecart',
+				'name'             => __( 'SureCart', 'licenser' ),
+				'badge_origin'     => __( 'Pro Extension', 'licenser' ),
+				'description'      => __( 'Connect SureCart digital products and checkout forms to Licenser for automatic license generation and customer receipts.', 'licenser' ),
+				'icon'             => 'dashicons-cart',
+				'icon_style'       => 'teal',
+				'class'            => '',
+				'dependency_name'  => 'SureCart',
+				'dependency_check' => static function () {
+					return class_exists( 'SureCart' ) || defined( 'SURECART_PLUGIN_FILE' );
+				},
+				'available'        => false,
+				'is_pro'           => true,
+				'default_enabled'  => false,
+				'settings_url'     => '',
+				'features'         => [
+					__( 'Map SureCart products and price variants to Licenser packages', 'licenser' ),
+					__( 'Generate license keys on purchase confirmation & webhook events', 'licenser' ),
+					__( 'Auto-revoke or suspend licenses on purchase refund or cancellation', 'licenser' ),
 				],
 			],
 		];
