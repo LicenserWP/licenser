@@ -59,6 +59,20 @@ git -C "/Users/akshuvo/Local Sites/addonmaster-portal/app/public/wp-content/plug
 
 ## 4. Coding & Architecture Conventions
 
+The SDK inside Pro is now an independent nested Git repository recorded at
+`licenser-pro/licenser`. Verify its root, branch and status separately before SDK
+edits. Pro's `.gitmodules` points to `LicenserWP/client`; CI checks out the pinned
+Git link, and `scripts/build.py` packages the complete required runtime SDK while
+excluding its `.git` metadata. Review SDK changes and the parent Git link together;
+never commit or push either repository without explicit authorization.
+
+SDK Studio now generates the versioned client integration. Run
+`python3 -B tests/test_sdk_generator.py` in Free for plugin/theme snippet rendering
+and PHP syntax checks, and Pro's `tests/test_sdk.py`, `tests/test_sdk_ajax.py` and
+packaging suite for SDK behavior. `tests/browser_sdk.py` is optional local Chrome
+QA with real WordPress rendering, synthetic identities, and simulated HTTP; it
+does not activate customer licenses. See Pro's README for invocation and limits.
+
 1. **Namespaces & Autoloading:**
    - Place models in `includes/models/` (`namespace Licenser\Models;`), controllers in `includes/controllers/` (`namespace Licenser\Controllers;`), REST APIs in `includes/Api/` (`namespace Licenser\Api;`), admin UI in `includes/Admin/` (`namespace Licenser\Admin;`), addons in `addons/` (`namespace Licenser\Addons;`).
    - Prefer `SingletonTrait` (`new static()`) for new extensible singletons; existing models use `SingletonTraitSelf`.
@@ -79,3 +93,28 @@ git -C "/Users/akshuvo/Local Sites/addonmaster-portal/app/public/wp-content/plug
    - Include `if ( ! defined( 'ABSPATH' ) ) { exit; }` in every PHP file and avoid inline `<script>`/`<style>` tags in PHP templates.
    - Keep `readme.txt` (`Stable tag`, `Tested up to`, `Requires PHP`) aligned with `licenser.php` and keep [`.distignore`](../.distignore) updated for WP.org release builds.
    - Keep admin assets scoped strictly to Licenser screens (`Admin::enqueue_scripts()`) and WooCommerce `product` edit screens (`WooLite\Admin_Handler::admin_scripts()`).
+
+### SDK Studio integration maintenance
+
+The generated integration uses one cached function and calls `Client::init()`
+during file loading. Lifecycle callbacks are internal to the SDK; menu setup is
+deferred until WordPress `init`. Do not reintroduce separate generated bootstrap
+or activation functions. Inline placement uses the existing rendering method or
+UUID action, plus an exact `screens` list for enqueueing assets before the head.
+See the nested SDK README for a complete example. Generator tests cover 64
+plugin/theme, menu and module combinations.
+
+SDK source now has four implementation files directly in `src/`, with guarded
+legacy aliases in the same files. The source-only SDK `composer.json` maps
+`Licenser\Sdk\V2_0_1\` to `src/`; the manual bootstrap requires `src/Client.php`.
+No Composer install or production vendor change is needed. The intermediate
+unpublished `src/Sdk/V2_0_1/` layout is superseded; regenerate any copied snippet
+using that path. Maintain the versioned namespace for cross-plugin isolation.
+
+SDK Studio derives inline screen suggestions from the selected catalog slug,
+falling back to a normalized product name. These are editable conventions because
+the server cannot discover a remote product’s admin menus. The placement card
+shows the template function first and a native disclosure for the action hook;
+each copies its own snippet. Browser QA covers switching products, retained
+custom screens, clipboard feedback (stubbed), keyboard disclosure and mobile
+layout. No runtime SDK contract change accompanies these generator UI updates.

@@ -26,6 +26,15 @@ Entrypoint: [`licenser.php`](../licenser.php).
 
 ## 2. PSR-4 Autoloading & Directory Layout
 
+SDK Studio's generated client code is separate from Free's server autoloader.
+The hardened SDK bundled in Pro uses `Licenser\Sdk\V2_0_1` under its own
+`licenser/src/` directory. The SDK’s own source-only Composer metadata maps that
+PSR-4 prefix to `src/`; each of its four class files contains its implementation
+and guarded legacy aliases, with no separate compatibility wrappers.
+Pro's `includes/Sdk.php` owns its cached client, early lifecycle callbacks and
+Free-independent license/update UI. This introduces no Free table, schema,
+public endpoint, or wire-version change. See the [SDK contract](integrations.md#hardened-bundled-client-2026-11-30).
+
 Defined in [`composer.json`](../composer.json):
 
 | Namespace Prefix | Directory | Notes |
@@ -127,3 +136,13 @@ Database diagnostics check Installer's actual six tables: products, product_rele
 - [`Admin_Handler.php`](../addons/WooLite/Admin_Handler.php) — adds "Licenser" product data tab (simple products), polished variation settings cards (`addons/WooLite/assets/css/admin.css` + `admin.js` scoped strictly to WC product & order screens), and an HPOS + legacy CPT compatible **Licenser Licenses** side meta box on WooCommerce Edit Order screens.
 - [`Order_Handler.php`](../addons/WooLite/Order_Handler.php) — HPOS-compatible order metadata (`$order->get_meta()`, `$order->update_meta_data()`, `$order->save()`), configurable multi-quantity licensing (`separate_keys`, `multiply_domains`, `single_legacy`), auto-suspend/restore on refund/cancel, multi-key order email rendering (HTML + plain text), My Account active tab routing (`?wc_tab=license_manager`), and nonce + customer-order-ownership-verified self-service domain deactivation AJAX.
 - [`Shortcode.php`](../addons/WooLite/Shortcode.php) — enqueues `addons/WooLite/assets/css/styles.css` & `assets/js/scripts.js` and renders responsive Cupertino license cards with one-click key copy, release downloads, installed versions, and collapsible self-service Activated Sites management (resolving products directly by `product_id` so licenses without a `package_id` still display properly).
+
+### SDK license UI and generated setup
+
+The reusable SDK owns its own external CSS/JS and standalone topbar/card layout,
+matching the Free admin design tokens without depending on Free being active.
+Embedded cards inherit `--lic-*` tokens and leave the host canvas alone. SDK
+Studio generates one cached factory using `Client::init()`; the SDK registers
+lifecycle hooks early and defers menu setup to `init`. Inline forms retain the
+existing UUID render action and direct `license_fields()` method. The new
+`screens` page setting scopes pre-head asset enqueueing to exact admin screen IDs.

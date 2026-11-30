@@ -92,6 +92,59 @@ See the [migration guide, column reference, CSV samples, and copyable AI convers
 
 Repository: `https://github.com/LicenserWP/client` (forked from Appsero Client; namespace `Licenser`, `Client::$version = '2.0.1'`).
 
+### Hardened bundled client (2026-11-30)
+
+The SDK currently bundled in Pro adds the isolated `Licenser\Sdk\V2_0_1`
+implementation. Its four `src/*.php` files each contain one implementation plus
+guarded `Licenser\Client` and service aliases when compatible names are free.
+The SDK’s own PSR-4 prefix maps directly to `src/`; version isolation does not
+require duplicate wrapper files or a versioned directory. Installed older SDKs and the
+server's public routes/response types remain unchanged. The versioned namespace
+must change with future SDK releases; new embeddings load it directly so an
+older SDK loaded by another plugin cannot replace their client implementation.
+
+SDK Studio emits **one cached factory function**, called during main-file loading.
+`$client->init()` accepts `license` (page settings or `false`), `updater` and
+`insights`. It registers lifecycle callbacks immediately and configures license UI
+on `init`; callers no longer maintain separate init/activate/deactivate functions.
+Existing manual service initialization remains supported. Copy the complete
+matching SDK revision, including its external `assets/` and `src/views/`.
+
+For **Inline Section**, set `license.type = section` and `license.screens` to the
+exact host admin screen IDs. SDK Studio suggests `settings_page_{catalog-slug}`
+for plugins or `appearance_page_{catalog-slug}` for themes. This is an editable
+convention, not detection of a consumer’s custom menu. Suggestions update when
+products change; custom edits survive other configuration changes for the same
+product. Copyable placement examples have independent copy buttons, with the
+WordPress action alternative collapsed initially. Render outside another HTML form with either
+`my_product_licenser_client()->license()->license_fields()` or the existing
+`do_action( 'licenser_activation_fields-YOUR-PRODUCT-UUID' )`. The SDK enqueues
+assets before the head only on configured screens. Both rendering paths remain
+administrator-only. The standalone screen follows Licenser's topbar/card/control
+layout; inline cards inherit design tokens without changing their host canvas.
+The original consumer snippet below records a legacy deployment and remains
+supported.
+
+The updated client independently checks capability and nonce before reading saved
+licenses. Administrative AJAX returns messages and only the UI booleans `active`
+and `has_key`; saved license keys are absent from HTML and responses. These are
+private SDK actions, not a change to the public licensing REST contract.
+HTTP/schema failures preserve last confirmed entitlement; failed deactivation
+retains the key for retry. Valid server rejections remain authoritative. Successful
+license changes invalidate only that product's update metadata, including old
+download credentials. Updater responses are bound to the configured UUID, with a
+local-slug fallback for older servers that omit `id`; catalog and installed slugs
+can differ without changing the configured product.
+
+The optional Insights service stays disabled for Pro's own license/update client.
+If another embedding explicitly enables it, administrator consent is still
+required, including for forced sends and uninstall feedback. The disclosed payload
+contains site URL, product/WP/PHP versions, multisite status, active plugin count
+and local-site status. Names, email, IP, site titles, plugin names and arbitrary
+extra data are not collected. There is no external IP lookup or opt-out telemetry.
+Pro's existing optional Insights receiver implements `track`, `deactivate`, and
+`tracking-skipped`; the new client no longer sends skipped events.
+
 ### Real-World Reference Consumer (`gridmaster-pro`)
 Inspected at `/Users/akshuvo/Local Sites/grid-master/app/public/wp-content/plugins/gridmaster-pro/gridmaster.php`:
 ```php
@@ -119,7 +172,7 @@ $client->updater()->init( $client );
    - Caches version object in transient `licenser_{md5($slug)}_version_info` for 3 hours (bypassed on `update-core.php`).
    - WordPress downloads the ZIP directly from the returned `package` URL.
 4. **Insights (`Insights`, optional — not enabled in GridMaster Pro):**
-   - Sends opt-in weekly telemetry to route `track` and uninstall feedback routes. **Not implemented on the Licenser server yet.**
+   - Historical client versions send opt-in weekly telemetry to `track` and uninstall feedback routes. The receiver is owned by the optional Pro Insights module; Free alone does not register those routes. The hardened client minimizes the payload as described above.
 
 ---
 

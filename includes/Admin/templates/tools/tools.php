@@ -18,7 +18,7 @@ $licenser_products      = $licenser_product_model->get_all(
 		'status'       => 'active',
 		'number'       => -1,
 		'inc_packages' => false,
-		'columns'      => 'id, name, product_type, uuid',
+		'columns'      => 'id, name, slug, product_type, uuid',
 		'orderby'      => 'name',
 		'order'        => 'ASC',
 	]
@@ -46,7 +46,7 @@ $licenser_default_type     = $licenser_default_product ? (string) $licenser_defa
 $licenser_default_uuid     = $licenser_default_product ? (string) $licenser_default_product->uuid : '';
 $licenser_default_name     = $licenser_default_product ? (string) $licenser_default_product->name : '';
 $licenser_clone_cmd        = 'git clone https://github.com/LicenserWP/client.git licenser';
-$licenser_dir_tree         = "your-plugin-or-theme/\n└── licenser/\n    └── src/\n        ├── Client.php\n        ├── Insights.php\n        ├── License.php\n        └── Updater.php";
+$licenser_dir_tree         = "your-plugin-or-theme/\n└── licenser/\n    ├── assets/\n    │   ├── css/admin.css\n    │   └── js/admin.js\n    └── src/\n        ├── Client.php\n        ├── License.php\n        ├── Updater.php\n        ├── Insights.php\n        └── views/";
 $licenser_diag_placeholder = wp_json_encode(
 	[
 		'status' => 'ready',
@@ -62,7 +62,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 }
 ?>
 <div class="wrap licenser-wrap">
-	<div class="licenser-app">
+	<div class="licenser-app licenser-sdk-studio">
 		<div class="licenser-topbar">
 			<div class="licenser-topbar__left">
 				<span class="licenser-brand-mark" aria-hidden="true">
@@ -123,7 +123,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 									<select id="select_product" name="select_product" required>
 										<option value="" class="blank"><?php esc_html_e( 'Select Product', 'licenser' ); ?></option>
 										<?php foreach ( $licenser_products as $licenser_product ) : ?>
-											<option value="<?php echo esc_attr( (string) $licenser_product->uuid ); ?>" class="<?php echo esc_attr( $licenser_product->product_type . '-opt' ); ?>" <?php selected( $licenser_default_uuid, (string) $licenser_product->uuid ); ?>><?php echo esc_html( (string) $licenser_product->name ); ?></option>
+											<option value="<?php echo esc_attr( (string) $licenser_product->uuid ); ?>" data-product-slug="<?php echo esc_attr( (string) $licenser_product->slug ); ?>" class="<?php echo esc_attr( $licenser_product->product_type . '-opt' ); ?>" <?php selected( $licenser_default_uuid, (string) $licenser_product->uuid ); ?>><?php echo esc_html( (string) $licenser_product->name ); ?></option>
 										<?php endforeach; ?>
 									</select>
 								</div>
@@ -193,6 +193,16 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 										data-hint-options="<?php esc_attr_e( 'Placed neatly inside WordPress Settings (Options).', 'licenser' ); ?>"
 										data-hint-section="<?php esc_attr_e( 'Embeds cleanly inside your own settings page without a new menu.', 'licenser' ); ?>"
 									></p>
+								</div>
+
+								<div class="licenser-field licenser-sdk-inline-options" hidden>
+									<label for="licenser_inline_screen"><?php esc_html_e( 'Host Screen ID', 'licenser' ); ?></label>
+									<input type="text" id="licenser_inline_screen" class="licenser-mono" value="" placeholder="<?php esc_attr_e( 'Select a product first', 'licenser' ); ?>" data-empty-placeholder="<?php esc_attr_e( 'Select a product first', 'licenser' ); ?>" aria-describedby="licenser-sdk-screen-help" />
+									<p class="licenser-help" id="licenser-sdk-screen-help"><?php esc_html_e( 'Suggested from the selected product. Change it if your settings page uses a different screen ID.', 'licenser' ); ?></p>
+									<details class="licenser-sdk-screen-details">
+										<summary><?php esc_html_e( 'How do I confirm the screen ID?', 'licenser' ); ?></summary>
+										<p class="licenser-help"><?php esc_html_e( 'Use get_current_screen()->id on the page that will contain the form. The product catalog cannot detect a custom admin menu. Assets load only on the configured screen.', 'licenser' ); ?></p>
+									</details>
 								</div>
 
 								<div class="licenser-field licenser-sdk-parent-slug-field">
@@ -282,8 +292,42 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 									<span class="licenser-copy-label"><?php esc_html_e( 'Copy PHP', 'licenser' ); ?></span>
 								</button>
 							</div>
+
 							<div class="licenser-code-viewer">
 								<textarea id="licenser-sdk-code-output" aria-label="<?php esc_attr_e( 'Generated PHP SDK integration code', 'licenser' ); ?>" readonly></textarea>
+							</div>
+						</div>
+						<div class="licenser-card licenser-sdk-inline-options" hidden>
+							<div class="licenser-card__header">
+								<div class="licenser-step-heading">
+									<span class="licenser-step-num" aria-hidden="true">3</span>
+									<div>
+										<h2><?php esc_html_e( 'Place the license form', 'licenser' ); ?></h2>
+										<p><?php esc_html_e( 'Choose one method. Paste into your admin template, outside any existing form.', 'licenser' ); ?></p>
+									</div>
+								</div>
+							</div>
+							<div class="licenser-card__body licenser-sdk-placement">
+								<div class="licenser-sdk-snippet">
+									<div class="licenser-sdk-snippet__toolbar">
+										<div class="licenser-sdk-snippet__title">
+											<h3><?php esc_html_e( 'Template function', 'licenser' ); ?></h3>
+											<span class="licenser-badge licenser-badge--accent"><?php esc_html_e( 'Recommended', 'licenser' ); ?></span>
+										</div>
+										<button type="button" id="licenser-sdk-copy-inline" class="licenser-btn licenser-btn--secondary licenser-copy-btn" data-licenser-copy="" aria-label="<?php esc_attr_e( 'Copy template function', 'licenser' ); ?>"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span><span class="licenser-copy-label"><?php esc_html_e( 'Copy', 'licenser' ); ?></span></button>
+									</div>
+									<pre class="licenser-sdk-snippet__code" tabindex="0" aria-label="<?php esc_attr_e( 'Template function code', 'licenser' ); ?>"><code id="licenser-sdk-inline-function"></code></pre>
+								</div>
+								<details class="licenser-sdk-alternative">
+									<summary><?php esc_html_e( 'Use a WordPress action instead', 'licenser' ); ?></summary>
+									<div class="licenser-sdk-snippet">
+										<div class="licenser-sdk-snippet__toolbar">
+											<div class="licenser-sdk-snippet__title"><h3><?php esc_html_e( 'Action hook', 'licenser' ); ?></h3></div>
+											<button type="button" id="licenser-sdk-copy-inline-hook" class="licenser-btn licenser-btn--secondary licenser-copy-btn" data-licenser-copy="" aria-label="<?php esc_attr_e( 'Copy action hook', 'licenser' ); ?>"><span class="dashicons dashicons-admin-page" aria-hidden="true"></span><span class="licenser-copy-label"><?php esc_html_e( 'Copy', 'licenser' ); ?></span></button>
+										</div>
+										<pre class="licenser-sdk-snippet__code" tabindex="0" aria-label="<?php esc_attr_e( 'Action hook code', 'licenser' ); ?>"><code id="licenser-sdk-inline-hook"></code></pre>
+									</div>
+								</details>
 							</div>
 						</div>
 					</div>

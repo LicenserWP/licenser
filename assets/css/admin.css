@@ -2635,6 +2635,114 @@ body[class*="licenser"] #wpfooter {
 	color: var(--lic-text);
 }
 
+.licenser-pre-block > code {
+	padding: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+
+.licenser-sdk-placement {
+	display: grid;
+	gap: 18px;
+	min-width: 0;
+}
+
+.licenser-sdk-snippet {
+	min-width: 0;
+	border: 1px solid var(--lic-border);
+	border-radius: var(--lic-radius-md);
+	background: var(--lic-surface-subtle);
+	overflow: hidden;
+}
+
+.licenser-sdk-snippet__toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border-bottom: 1px solid var(--lic-divider);
+	background: var(--lic-surface);
+}
+
+.licenser-sdk-snippet__title {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-width: 0;
+}
+
+.licenser-sdk-snippet__title h3 {
+	margin: 0;
+	color: var(--lic-text);
+	font-size: 13.5px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.licenser-sdk-snippet__toolbar .licenser-btn {
+	flex-shrink: 0;
+}
+
+.licenser-sdk-snippet__code {
+	max-width: 100%;
+	margin: 0;
+	padding: 16px;
+	overflow-x: auto;
+	white-space: pre;
+	color: var(--lic-text);
+	font-family: var(--lic-mono);
+	font-size: 13px;
+	line-height: 1.65;
+}
+
+.licenser-sdk-snippet__code code {
+	padding: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+}
+
+.licenser-sdk-alternative > summary,
+.licenser-sdk-screen-details > summary {
+	width: fit-content;
+	padding: 4px 0;
+	color: var(--lic-accent);
+	font-size: 13.5px;
+	font-weight: 500;
+	cursor: pointer;
+}
+
+.licenser-sdk-alternative[open] > summary {
+	margin-bottom: 12px;
+}
+
+.licenser-sdk-alternative > summary:focus-visible,
+.licenser-sdk-screen-details > summary:focus-visible,
+.licenser-sdk-snippet__code:focus-visible {
+	outline: 2px solid var(--lic-accent);
+	outline-offset: 3px;
+}
+
+/* Keep SDK setup readable when WordPress's optional code editor is unavailable. */
+.licenser-code-viewer > textarea {
+	display: block;
+	width: 100%;
+	min-height: 420px;
+	margin: 0;
+	padding: 18px 20px;
+	border: 0;
+	border-radius: 0;
+	background: #11151d;
+	color: #e2e8f0;
+	font-family: var(--lic-mono);
+	font-size: 13px;
+	line-height: 1.6;
+	resize: vertical;
+}
+
 .licenser-json-output {
 	margin: 0;
 	padding: 18px 20px;
@@ -3748,4 +3856,24 @@ body[class*="licenser"] #wpfooter {
 .licenser-app #licenser-tab-health .licenser-setting-row > div {
 	min-width: 0;
 	overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+	.licenser-sdk-studio .licenser-topbar {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.licenser-sdk-studio .licenser-code-chrome {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.licenser-sdk-studio .licenser-code-chrome__left {
+		flex-wrap: wrap;
+	}
+
+	.licenser-sdk-studio .licenser-code-chrome > .licenser-dark-btn {
+		align-self: flex-end;
+	}
 }

@@ -2131,6 +2131,7 @@ jQuery(function ($) {
 		$hint.text(hints[mode] || '');
 		$('.licenser-sdk-parent-slug-field').toggle(mode === 'submenu');
 		$('.licenser-sdk-title-fields').toggle(mode !== 'section');
+		$('.licenser-sdk-inline-options').prop('hidden', mode !== 'section' || !incLicensing);
 	}
 
 	function renderSdkCode() {
@@ -2144,6 +2145,7 @@ jQuery(function ($) {
 		var productId = $('#select_product').val() || '';
 		var productName = productId ? $selectedOpt.text().trim() : 'My Awesome Product';
 		var productSlug = productName.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'my_product';
+		if (/^[0-9]/.test(productSlug)) productSlug = 'product_' + productSlug;
 		var menuType = $('#licenser_menu_select').val() || 'submenu';
 		var parentSlug = $('#licenser_parent_menu_slug').val() || 'options-general.php';
 		var pageTitle = $('#licenser_page_title').val() || productName + ' License Activation';
@@ -2161,82 +2163,54 @@ jQuery(function ($) {
 
 		$('#licenser-sdk-step-heading').text(stepHeading);
 
-		var output =
-			String.fromCharCode(60) +
-			'?php\n' +
-			'/**\n' +
-			' * Initialize Licenser client.\n' +
-			' *\n' +
-			' * @return void\n' +
-			' */\n' +
-			'function ' +
-			productSlug +
-			'_licenser_client_init() {\n' +
-			"\tif ( ! class_exists( 'Licenser\\\\Client' ) ) {\n" +
-			"\t\trequire_once __DIR__ . '/licenser/src/Client.php';\n" +
-			'\t}\n\n' +
-			"\t$client = new Licenser\\Client(\n" +
-			"\t\t'" +
-			escapeSingleQuote(displayUuid) +
-			"',\n" +
-			"\t\t'" +
-			escapeSingleQuote(productName) +
-			"',\n" +
+		var catalogSlug = ($selectedOpt.attr('data-product-slug') || productName).toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '') || 'my-product';
+		var suggestedScreen = (productType === 'theme' ? 'appearance_page_' : 'settings_page_') + catalogSlug;
+		var $screenInput = $('#licenser_inline_screen');
+		var screenProduct = productType + ':' + productId;
+		if ($screenInput.attr('data-sdk-product') !== screenProduct) {
+			$screenInput.val(productId ? suggestedScreen : '').attr('data-sdk-product', screenProduct);
+		}
+		$screenInput.prop('disabled', !productId);
+		$screenInput.attr('placeholder', productId ? suggestedScreen : $screenInput.attr('data-empty-placeholder'));
+		var screenId = String($screenInput.val() || '').trim() || suggestedScreen;
+		var clientFunction = productSlug + '_licenser_client';
+		var output = String.fromCharCode(60) + "?php\nif ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n\n" +
+			'/**\n * Return and initialize this product\'s cached Licenser client.\n *\n * @return \\Licenser\\Sdk\\V2_0_1\\Client\n */\n' +
+			'function ' + clientFunction + '() {\n\tstatic $client = null;\n\n' +
+			'\tif ( null !== $client ) {\n\t\treturn $client;\n\t}\n\n' +
+			"\tif ( ! class_exists( 'Licenser\\\\Sdk\\\\V2_0_1\\\\Client', false ) ) {\n" +
+			"\t\trequire_once __DIR__ . '/licenser/src/Client.php';\n\t}\n\n" +
+			'\t$client = new Licenser\\Sdk\\V2_0_1\\Client(\n' +
+			"\t\t'" + escapeSingleQuote(displayUuid) + "',\n" +
+			"\t\t'" + escapeSingleQuote(productName) + "',\n" +
 			'\t\t__FILE__,\n' +
-			"\t\t'" +
-			escapeSingleQuote(apiUrl) +
-			"'\n" +
-			'\t);\n';
-
+			"\t\t'" + escapeSingleQuote(apiUrl) + "'\n\t);\n\n" +
+			'\t$client->init(\n\t\t[\n';
 		if (incLicensing) {
-			output += '\n\t// Activate license page and checker.\n\t$license = $client->license();\n';
+			output += "\t\t\t'license'  => [\n\t\t\t\t'type'" + (menuType === 'section' ? '    ' : '        ') + "=> '" + escapeSingleQuote(menuType) + "',\n";
 			if (menuType === 'section') {
-				output += "\t$license->add_settings_page( [\n\t\t'type' => 'section',\n\t] );\n";
-			} else if (menuType === 'submenu') {
-				output +=
-					"\t$license->add_settings_page( [\n" +
-					"\t\t'type'        => 'submenu',\n" +
-					"\t\t'menu_title'  => '" +
-					escapeSingleQuote(menuTitle) +
-					"',\n" +
-					"\t\t'page_title'  => '" +
-					escapeSingleQuote(pageTitle) +
-					"',\n" +
-					"\t\t'menu_slug'   => '" +
-					escapeSingleQuote(productSlug) +
-					"_settings',\n" +
-					"\t\t'parent_slug' => '" +
-					escapeSingleQuote(parentSlug) +
-					"',\n" +
-					'\t] );\n';
+				output += "\t\t\t\t'screens' => [ '" + escapeSingleQuote(screenId.trim()) + "' ],\n";
 			} else {
-				output +=
-					"\t$license->add_settings_page( [\n" +
-					"\t\t'type'       => '" +
-					escapeSingleQuote(menuType) +
-					"',\n" +
-					"\t\t'menu_title' => '" +
-					escapeSingleQuote(menuTitle) +
-					"',\n" +
-					"\t\t'page_title' => '" +
-					escapeSingleQuote(pageTitle) +
-					"',\n" +
-					"\t\t'menu_slug'  => '" +
-					escapeSingleQuote(productSlug) +
-					"_settings',\n" +
-					'\t] );\n';
+				output += "\t\t\t\t'menu_title'  => '" + escapeSingleQuote(menuTitle) + "',\n" +
+					"\t\t\t\t'page_title'  => '" + escapeSingleQuote(pageTitle) + "',\n" +
+					"\t\t\t\t'menu_slug'   => '" + escapeSingleQuote(productSlug) + "_settings',\n";
+				output += "\t\t\t\t'parent_slug' => '" + escapeSingleQuote(menuType === 'submenu' ? parentSlug : 'options-general.php') + "',\n";
 			}
+			output += '\t\t\t],\n';
+		} else {
+			output += "\t\t\t'license'  => false,\n";
 		}
+		output += "\t\t\t'updater'  => " + (incUpdater ? 'true' : 'false') + ",\n" +
+			"\t\t\t'insights' => " + (incInsights ? 'true' : 'false') + ",\n" +
+			'\t\t]\n\t);\n\n\treturn $client;\n}\n\n' +
+			'// Call from the main file so the SDK can register lifecycle hooks early.\n' + clientFunction + '();\n';
 
-		if (incUpdater) {
-			output += '\n\t// Activate automatic updater.\n\t$client->updater()->init( $client );\n';
-		}
-
-		if (incInsights) {
-			output += '\n\t// Activate usage insights.\n\t$client->insights()->init();\n';
-		}
-
-		output += "}\nadd_action( 'init', '" + productSlug + "_licenser_client_init' );";
+		var renderCode = String.fromCharCode(60) + '?php ' + clientFunction + '()->license()->license_fields(); ?>';
+		var actionCode = String.fromCharCode(60) + "?php do_action( 'licenser_activation_fields-" + escapeSingleQuote(displayUuid) + "' ); ?>";
+		$('#licenser-sdk-inline-function').text(renderCode);
+		$('#licenser-sdk-inline-hook').text(actionCode);
+		$('#licenser-sdk-copy-inline').attr('data-licenser-copy', renderCode);
+		$('#licenser-sdk-copy-inline-hook').attr('data-licenser-copy', actionCode);
 
 		$('#licenser-copy-sdk-btn').attr('data-licenser-copy', output);
 
@@ -2280,7 +2254,7 @@ jQuery(function ($) {
 		renderSdkCode();
 	});
 
-	$(document).on('change input', '#sdk-generator-form #licenser_menu_select, #licenser_parent_menu_slug, #licenser_page_title, #licenser_menu_title, #inc-licensing, #inc-updater, #inc-insights', function () {
+	$(document).on('change input', '#sdk-generator-form #licenser_menu_select, #licenser_parent_menu_slug, #licenser_inline_screen, #licenser_page_title, #licenser_menu_title, #inc-licensing, #inc-updater, #inc-insights', function () {
 		updateSdkModeVisibility();
 		renderSdkCode();
 	});

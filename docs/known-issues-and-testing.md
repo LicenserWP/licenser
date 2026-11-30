@@ -36,7 +36,7 @@
 
 ## 2. Remaining Backlog
 
-1. **Client SDK `Insights` Endpoints:** `LicenserWP/client`'s optional `Insights.php` posts to `track` and uninstall routes, which remain reserved for `licenser-pro` or a future release.
+1. **Client SDK Insights:** The optional Pro Insights module implements SDK receiver routes. Pro's own SDK client leaves collection disabled. The hardened SDK requires explicit consent, removes identity/IP/plugin-name collection and external IP lookup, and sends no opt-out telemetry. Older distributed SDK copies remain unchanged.
 2. **Local/Staging Domain Exemption UI:** Core already exposes the `licenser_should_enforce_domain_limit` filter; UI policy rules remain reserved for `licenser-pro`.
 3. **Automated PHPUnit Suite:** No PHPUnit suite is checked in yet (release boundary tests live in `tests/test_release.py`, import-controller PHP harness tests in `tests/test_import.py`, and WordPress activation smoke tests in `tests/smoke.php`); consider adding PHPUnit WP integration tests before major v2 expansion.
 4. **Migration live integration & visual QA:** The 2026-11-28 session could not access the LocalWP MySQL socket (`Operation not permitted`) or connect to the browser automation host. The new Migration screen and importer still need the local-only manual scenarios below. These environmental failures do not constitute a completed WordPress, Plugin Check, or visual verification.
@@ -182,3 +182,172 @@ Verified live against `wp_licenser_*` tables (`DB_VERSION = 29`, `licenser_setti
 - Unauthenticated requests to all new admin endpoints (`POST /products/releases`, `POST /licenses/bulk`, `POST /settings/clear-cache`, `POST /licenses/{id}/domains`, `POST /licenses/{id}/meta`) blocked with HTTP `401`.
 - Full authenticated CRUD verified for independent release create/delete, bulk license creation, manual domain add & status toggle, custom meta creation, cache clear, dashboard stats aggregation, and `WooLite\Shortcode::output()` hydration.
 - Final live DB counts verified intact: **4 products, 15 packages, 87 licenses, 86 domains**.
+
+## 8. SDK Client Hardening (2026-11-30)
+
+Implemented against the local source in Free, Pro and Pro's nested SDK repository.
+The existing Pro testing UUID is intentionally unchanged. This work addresses the
+SDK review findings other than replacing that UUID: authorization/key disclosure,
+complete release packaging and nested-repository checkout, early lifecycle hooks,
+idempotent product-local updaters, retry-safe state transitions, credential-cache
+invalidation, external accessible UI assets, translation extraction, isolated
+version namespaces, and optional Insights privacy. Free's schema, public licensing
+routes and SDK wire version are unchanged. See [the contract](integrations.md#hardened-bundled-client-2026-11-30)
+and Pro's README for behavior and configuration.
+
+Verified commands/results in this task:
+
+- `python3 -B -m unittest discover -s tests -p 'test_*.py' -v`: **57 tests passed in Free**, **38 tests passed in Pro**. Free's expected duplicate-ZIP fixture warning remains harmless. Pro's suites include HTTP/schema failures, lifetime/unlimited values, failed writes/deactivation, current-state validity, per-product cache cleanup (database and object-cache paths), updater deduplication, UUID binding, lazy legacy aliases, old-class isolation, consent/feedback boundaries, preserved hook arguments, minimized filter payloads, SDK translation extraction, missing-SDK build rejection, and extracted-ZIP bootstrap without Free.
+- `python3 -B tests/phase-2a.py`, `python3 -B tests/phase-2b.py`, `python3 -B tests/phase-3.py` in Pro: **all modes passed**. The earlier Phase 3 `WP_CONTENT_DIR` harness failure is resolved by the new integration; the suite no longer accidentally initializes an unrelated SDK from `init`.
+- `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary`: **0 errors / 0 warnings**, **41 PHP files in Free**, **43 in Pro**, including every SDK runtime PHP file. A generated plugin snippet also passed the same rules with only the embedding-product global-prefix rule excluded.
+- `php -l` on all **13 created/modified Pro/SDK PHP files** and Free's `includes/Admin/templates/tools/tools.php`: passed. `node --check` on Free's admin JS, Pro's admin/portal JS and the SDK's external admin JS: passed. SDK Studio additionally generated and PHP-linted **12 plugin/theme/menu/Insights combinations**, including quoted/backslash-containing names and a numeric-leading function prefix.
+- `python3 -B scripts/make_pot.py --check` is exercised by packaging tests: **663 entries**, including SDK wrapper strings. The reproducibility suite verified matching ZIP bytes/manifests, the complete **52-file** runtime package, source metadata exclusions, and a clean extracted archive's licensing/updater bootstrap with Free absent and Insights unloaded.
+- Local Plugin Check through WP-CLI: `plugin check licenser` and `plugin check licenser-pro`, each with `--checks=plugin_review_phpcs,late_escaping --include-experimental --format=json`: **0 PHP/security errors or warnings**. The command was registered after WordPress loaded with other plugins/themes skipped, so these were static checks and did not install a runtime drop-in. HTTP was explicitly disabled during checking. This is not a claim that every Plugin Check runtime or WordPress.org listing check ran.
+- Local WP-CLI with `--skip-plugins --skip-themes`: **34 real WordPress capability/nonce/JSON scenarios passed**, using synthetic in-memory identities and stubbed license operations. Both SDK AJAX entry points reject restricted users and malformed/missing/invalid nonces before saved-license reads; GET mutations return 405. A separate real-WordPress Pro bootstrap with Free skipped registered license UI/update hooks, left Insights unloaded, and performed **0 option writes / 0 HTTP calls**.
+- `LICENSER_SDK_QA_KEEP=1 python3 -B tests/browser_sdk.py`: **passed** with real local WordPress rendering and a disposable loopback HTTP fixture. Headless Chrome verified desktop **1440 × 900**, mobile **390 × 844**, no horizontal overflow, no saved key in HTML, activation/deactivation state updates, native dialog focus/Tab/Escape/restoration, safe 403 text, retry/loading cleanup and **0 runtime exceptions**. License HTTP responses were simulated. Synthetic previews and temporary Chrome profiles were removed after visual inspection.
+- `git diff --check` passed independently in Free, Pro and the nested SDK repository. No commits, pushes, tags, releases or deployments were performed.
+
+Changed file inventory (paths are relative to the named repository):
+
+- **Free:** `assets/js/admin.js`; `includes/Admin/templates/tools/tools.php`; `tests/test_sdk_generator.py`; `docs/architecture.md`; `docs/development.md`; `docs/integrations.md`; `docs/known-issues-and-testing.md`.
+- **Pro:** `.distignore`; `.gitmodules`; `.github/workflows/ci.yml`; `README.md`; `licenser-pro.php`; `includes/Sdk.php`; `uninstall.php`; `phpcs.xml`; `scripts/build.py`; `scripts/make_pot.py`; `languages/licenser-pro.pot`; `tests/test_packaging.py`; `tests/test_sdk_ajax.py`; `tests/test_sdk.py`; `tests/browser_sdk.py`.
+- **Nested SDK (`licenser-pro/licenser`):** `README.md`; compatibility entry points `src/Client.php`, `src/License.php`, `src/Updater.php`, `src/Insights.php`; versioned implementations `src/Sdk/V2_0_1/Client.php`, `src/Sdk/V2_0_1/License.php`, `src/Sdk/V2_0_1/Updater.php`, `src/Sdk/V2_0_1/Insights.php`; templates `src/Sdk/V2_0_1/views/license.php`, `src/Sdk/V2_0_1/views/feedback.php`; assets `assets/js/admin.js`, `assets/css/admin.css`.
+
+Unverified: real license activation/deactivation or ZIP installation, live cron
+execution, real multisite WordPress, Safari/Firefox, and full Plugin Check runtime
+checks. Unit doubles cover theme, multisite uninstall and error contracts; they do
+not replace those environments. No production requests, payments, webhooks,
+customer emails or customer-license mutations were performed. SDK and parent
+Git-link changes must be reviewed together before a future release; this task
+leaves all repositories uncommitted and does not run remote GitHub CI.
+
+
+## 9. SDK Form Design & One-Function Setup (2026-11-30)
+
+Follow-up to section 8: the SDK standalone license page now follows Licenser's
+sticky topbar, centered content, divided cards, typography, status badges and
+controls. Embedded cards inherit the host design tokens without changing its
+canvas. Removed verbose transport implementation copy from the user form. All
+assets remain scoped and external; asset URLs include file modification versions.
+Free also styles the SDK code textarea if WordPress's code editor is unavailable.
+
+SDK Studio now generates one cached function calling `Client::init()`, invoked
+during main-file loading. The SDK registers lifecycle callbacks itself and defers
+menu configuration until `init`. It supports plugin and theme lifecycles and
+idempotent initialization; old service APIs remain valid. Inline Section adds an
+exact Host Screen ID asset allowlist plus copyable direct-method and existing
+UUID-action examples. Both enforce administrator access. Render outside another
+HTML form. The updated SDK README contains complete setup/placement examples.
+
+Verification for this follow-up (executed successfully):
+
+- Free: `python3 -B -m unittest discover -s tests -p 'test_*.py' -v`: **57 tests passed**; the expected duplicate-ZIP fixture warning remains. `python3 -B tests/test_sdk_generator.py` additionally rerun after the visibility assertions: **64 generated plugin/theme/placement/module combinations** PHP-linted, with one function each and correct inline examples/visibility. All 64 snippets passed WPCS with only the embedding-product global-prefix rule excluded.
+- Pro: `python3 -B -m unittest discover -s tests -p 'test_*.py' -v`: **41 tests passed**, including new early/late plugin/theme initialization, service opt-outs, duplicate-hook prevention, inline screen assets, restricted rendering and unique form IDs. `python3 -B tests/phase-2a.py`, `python3 -B tests/phase-2b.py`, and `python3 -B tests/phase-3.py`: all modes passed.
+- `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary` in Free and Pro: **0 errors / 0 warnings**, 41 and 43 PHP files respectively. `php -l` passed for the modified Free tools template and SDK Client, License and license view. `node --check` passed for Free's and the SDK's admin scripts.
+- Pro: `python3 -B scripts/make_pot.py`: **663 entries**, freshness and reproducible 52-file runtime packaging verified by the full suite.
+- Local WP-CLI: `plugin check licenser` and `plugin check licenser-pro`, each with `--checks=plugin_review_phpcs,late_escaping --include-experimental --format=json`: both **Success: Checks complete. No errors found.** Registered the command after WordPress loaded with plugins/themes skipped and blocked HTTP, avoiding runtime/drop-in installation.
+- Pro: `LICENSER_SDK_QA_KEEP=1 python3 -B tests/browser_sdk.py`: **passed** against local WordPress rendering and synthetic loopback fixtures. Chrome checked standalone and inline cards, desktop/mobile overflow, simulated activation/deactivation/error recovery, dialog focus/Escape/restoration, and actual Free SDK Studio template/scripts with an in-memory product catalog. Studio checks covered one-function output, Host Screen ID updates, inline helper visibility and placement outside the code window. No customer records were read for the catalog or license fixture. Temporary preview screenshots were inspected and removed.
+- `git diff --check`: passed independently in Free, Pro and nested SDK. Changes remain uncommitted. No production requests or customer-license mutations.
+
+Files updated by this follow-up (existing earlier task changes are preserved):
+
+- **Free:** `assets/css/admin.css`, `assets/js/admin.js`, `includes/Admin/templates/tools/tools.php`, `tests/test_sdk_generator.py`, and `docs/architecture.md`, `docs/development.md`, `docs/integrations.md`, `docs/known-issues-and-testing.md`.
+- **Pro:** `README.md`, `languages/licenser-pro.pot`, `tests/test_sdk.py`, `tests/test_sdk_ajax.py`, `tests/browser_sdk.py`.
+- **Nested SDK:** `README.md`, `src/Sdk/V2_0_1/Client.php`, `src/Sdk/V2_0_1/License.php`, `src/Sdk/V2_0_1/views/license.php`, `assets/css/admin.css`.
+
+No database schema, public REST wire contract, existing hook signature or product
+UUID changed. Free owns the generator; the reusable SDK owns setup/rendering and
+Pro retains its standalone license integration. Remaining limits from section 8
+still apply: simulated license HTTP, no actual ZIP install or real cron execution,
+no real multisite UI, no Safari/Firefox and no full runtime Plugin Check. Use the
+complete matching locally updated SDK when trying the new generated setup; no
+SDK revision or release has been published. Future adoption should replace the
+old setup block rather than run both, and retain the existing product identity
+and main-file location.
+
+
+## 10. Simplified SDK File Layout (2026-11-30)
+
+Supersedes the intermediate file paths recorded in sections 8–9. The SDK now has
+four implementation files directly under `src/`: `Client.php`, `License.php`,
+`Updater.php`, and `Insights.php`. Each also contains its own small, guarded legacy
+class alias. Removed the four separate compatibility wrappers and moved views to
+`src/views/`. There is one implementation per class, retaining namespace
+`Licenser\Sdk\V2_0_1` for cross-plugin isolation. The SDK's source-only
+`composer.json` maps that namespace prefix to `src/`; Composer installation and
+production vendor changes are unnecessary. The runtime package excludes Composer
+metadata under the existing rules.
+
+SDK Studio and Pro's loader now require `licenser/src/Client.php`. Regenerate any
+snippet copied from the unpublished `src/Sdk/V2_0_1/` intermediate layout. The
+original SDK `src/*.php` entry paths and legacy class aliases remain available.
+Licensing, updates, consent, UI, cron, option names, hooks, UUID, database schema,
+public REST responses and wire version remain unchanged. Free owns generated
+integration code; the nested SDK owns class/asset/view loading; Pro owns its
+bootstrap and package validation.
+
+Verification executed for this follow-up:
+
+- Free: `python3 -B -m unittest discover -s tests -p 'test_*.py' -v`: **57 passed**, including 64 generated PHP combinations with the shorter path. Expected duplicate-ZIP fixture warning only.
+- Pro: the same command: **43 passed**, including flat PSR-4 mapping, original legacy aliases, coexistence with four preloaded older classes, and exact six-file runtime PHP inventory (four classes/two views). Reproducible packaging and extracted-ZIP bootstrap without Free pass with **48 runtime files**, four fewer than the intermediate package.
+- Pro: `python3 -B tests/phase-2a.py`, `python3 -B tests/phase-2b.py`, `python3 -B tests/phase-3.py`: all modes passed.
+- `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary` in Free and Pro: **0 errors / 0 warnings**, 41 and 39 PHP files respectively. `php -l`: all eight affected PHP files passed. `node --check`: Free and SDK admin scripts passed.
+- Pro: `python3 -B scripts/make_pot.py`: regenerated **663 entries** with new source references; freshness passes through the full packaging suite.
+- Pro: `python3 -B tests/browser_sdk.py`: passed local WordPress rendering with synthetic license/catalog fixtures, shorter class/view/asset loading, standalone/embedded desktop/mobile UI, simulated license actions, keyboard dialogs, and real SDK Studio output. No customer records or remote licensing operations used; temporary profiles/screenshots removed automatically.
+- Local Plugin Check: `plugin check licenser` and `plugin check licenser-pro` with `--checks=plugin_review_phpcs,late_escaping --include-experimental --format=json`, command registered after WordPress loaded with plugins/themes skipped and HTTP blocked. Both returned **Success: Checks complete. No errors found.** These are static checks, not full runtime checks.
+- `git diff --check` passed in all three Git roots. All work remains uncommitted; no publication or deployment.
+
+Exact files updated in this follow-up:
+
+- **Free:** `assets/js/admin.js`, `includes/Admin/templates/tools/tools.php`, `tests/test_sdk_generator.py`, `docs/architecture.md`, `docs/development.md`, `docs/integrations.md`, `docs/known-issues-and-testing.md`.
+- **Pro:** `includes/Sdk.php`, `scripts/build.py`, `tests/test_packaging.py`, `tests/test_sdk.py`, `tests/browser_sdk.py`, `README.md`, `languages/licenser-pro.pot`.
+- **Nested SDK:** replaced the wrappers in `src/Client.php`, `src/License.php`, `src/Updater.php`, `src/Insights.php` with their implementations; moved `src/Sdk/V2_0_1/views/license.php` and `feedback.php` to `src/views/`; removed the four implementations from `src/Sdk/V2_0_1/` after consolidation; added `composer.json`; updated `README.md`.
+
+Remaining environment limitations from sections 8–9 still apply: license HTTP is
+simulated, actual ZIP installation/live cron/multisite UI and Safari/Firefox are
+unverified, and no SDK revision has been published. Existing legacy entry points
+are preserved; only snippets using the unpublished intermediate directory must be
+regenerated before using this simplified copy.
+
+
+## 11. SDK Studio Screen Suggestions & Placement UX (2026-11-30)
+
+Replaced the literal `settings_page_your-plugin` field with a product-based
+suggestion. The catalog query includes `slug`, escaped onto each product option.
+Plugin suggestions use `settings_page_{slug}`; theme suggestions use
+`appearance_page_{slug}`. A normalized name is the fallback when the slug is
+empty. The field updates on product/type changes, preserves manual edits while
+changing other settings for that product, and is disabled without a product.
+Clearing a custom value shows/uses the current suggestion. This convention cannot
+detect an arbitrary consumer plugin's registered admin menu; the field remains
+editable and an accessible disclosure explains how to confirm the actual screen.
+
+The placement card now has Step 3, a labeled recommended template-function block,
+and a native disclosure for the action-hook alternative. Each block has its own
+copy button, accessible name and copied-state feedback. Code scrolls within a
+keyboard-focusable region on narrow screens. Studio's narrow topbar/code-window
+header stack to avoid control overlap. The single-function PHP setup, runtime
+SDK, Pro's implementation, public API, database schema and hook signatures are
+unchanged. Free owns this generator/UI improvement; Pro's optional browser QA is
+the only Pro file changed in this follow-up.
+
+Verification executed successfully:
+
+- Free: `python3 -B -m unittest discover -s tests -p 'test_*.py' -v`: **58 passed**. Generator tests cover 64 PHP-linted combinations, separate copy payloads, and catalog-slug plugin/theme suggestions. The expected duplicate-ZIP fixture warning remains.
+- Pro: the same unittest command: **43 passed**, including unchanged SDK/security/packaging regression coverage.
+- Free and Pro: `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary`: **0 errors / 0 warnings**, 41 and 39 PHP files respectively. `php -l includes/Admin/templates/tools/tools.php` and `node --check assets/js/admin.js` in Free: passed.
+- Pro: `python3 -B tests/browser_sdk.py`: passed using real local WordPress helpers, the actual Free template/scripts/styles, an in-memory product catalog and simulated license HTTP. Verified selected-slug auto-fill, product switching, manual override preservation, per-snippet copied text and success feedback with a stubbed clipboard, keyboard disclosure, mobile overflow and existing license/dialog flows. Browser cleanup now closes Chrome gracefully and retries removal of its own profile if a helper is still exiting. Desktop/mobile previews were inspected; temporary fixtures removed.
+- Local Free Plugin Check: `plugin check licenser --checks=plugin_review_phpcs,late_escaping --include-experimental --format=json`: **Success: Checks complete. No errors found.** Registered after WordPress bootstrap with plugins/themes skipped and HTTP blocked; static checks only.
+- `git diff --check` passed independently in Free, Pro and the nested SDK. Existing changes preserved, all changes uncommitted, no production or customer-license operations.
+
+Exact files updated in this follow-up:
+
+- **Free:** `assets/css/admin.css`, `assets/js/admin.js`, `includes/Admin/templates/tools/tools.php`, `tests/test_sdk_generator.py`, `docs/development.md`, `docs/integrations.md`, `docs/known-issues-and-testing.md`.
+- **Pro:** `tests/browser_sdk.py`.
+- **Nested SDK:** no changes in this follow-up.
+
+Remaining limitation: suggested screen IDs must match the real consumer's custom
+menu registration for early asset enqueueing. Safari/Firefox, real external
+consumer menus and full Plugin Check runtime checks were not exercised. Browser
+license responses and clipboard writes are fixtures, not real activation or
+system-clipboard operations. Hard-refresh SDK Studio to see changed local assets.
