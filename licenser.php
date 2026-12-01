@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name: Licenser
+ * Plugin Name: Licenser – Self-Hosted License & Update Server
  * Plugin URI: https://github.com/akshuvo/licenser
  * Description: Self-hosted license manager & automatic update server for WordPress plugins and themes — with domain limits, client SDK & WooCommerce delivery.
  * Author: AddonMaster
  * Author URI: https://addonmaster.com
- * Version: 1.0.8
+ * Version: 1.0.9
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * WC requires at least: 7.0
@@ -35,7 +35,7 @@ final class Licenser {
 	 *
 	 * @var string
 	 */
-	const VERSION = '1.0.8';
+	const VERSION = '1.0.9';
 
 	/**
 	 * Class constructor.

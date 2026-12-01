@@ -67,11 +67,21 @@ function licenser_api_url() {
  * @return string
  */
 function licenser_product_download_url( $product_uuid, $license_key = '' ) {
+	$route = 'licenser/v1/public/products/download/' . rawurlencode( (string) $product_uuid );
+	$url   = rest_url( $route );
+
+	$default_home = trailingslashit( home_url( '/' ) );
+	$custom_base  = trailingslashit( (string) licenser_api_url() );
+
+	if ( '' !== $custom_base && $custom_base !== $default_home && 0 === strpos( $url, $default_home ) ) {
+		$url = $custom_base . substr( $url, strlen( $default_home ) );
+	}
+
 	return add_query_arg(
 		[
 			'license_key' => $license_key,
 		],
-		trailingslashit( licenser_api_url() ) . 'wp-json/licenser/v1/public/products/download/' . rawurlencode( (string) $product_uuid )
+		$url
 	);
 }
 
@@ -111,13 +121,15 @@ function licenser_parse_file_path( $file_path ) {
 		];
 	}
 
+	$content_url_path = untrailingslashit( (string) wp_parse_url( content_url(), PHP_URL_PATH ) );
+
 	// See if path needs ABSPATH prepended to work.
 	if ( file_exists( ABSPATH . $file_path ) ) {
 		$remote_file = false;
 		$file_path   = ABSPATH . $file_path;
-	} elseif ( '/wp-content' === substr( $file_path, 0, 11 ) ) {
+	} elseif ( '' !== $content_url_path && 0 === strpos( $file_path, $content_url_path . '/' ) ) {
 		$remote_file = false;
-		$resolved    = realpath( WP_CONTENT_DIR . substr( $file_path, 11 ) );
+		$resolved    = realpath( WP_CONTENT_DIR . substr( $file_path, strlen( $content_url_path ) ) );
 		$file_path   = $resolved ? $resolved : $file_path;
 	} elseif ( ( ! isset( $parsed_file_path['scheme'] ) || ! in_array( $parsed_file_path['scheme'], [ 'http', 'https', 'ftp' ], true ) ) && isset( $parsed_file_path['path'] ) ) {
 		$remote_file = false;
@@ -131,25 +143,27 @@ function licenser_parse_file_path( $file_path ) {
 }
 
 /**
- * Build the per-user transient key tracking whether the Licenser release media modal is open.
+ * Check whether the current HTTP upload request is an authorized Licenser release upload.
  *
- * @return string
- */
-function licenser_media_frame_state_key() {
-	return 'licenser_media_frame_state_' . get_current_user_id();
-}
-
-/**
- * Check whether the current admin user currently has the Licenser release media modal open.
+ * Verified strictly per request via Plupload multipart parameters and nonce,
+ * preventing any cross-tab or unrelated media upload redirection.
  *
  * @return bool
  */
-function licenser_is_release_media_frame_open() {
-	if ( ! current_user_can( 'manage_options' ) || ! get_current_user_id() ) {
+function licenser_is_release_upload_request() {
+	if ( ! current_user_can( (string) apply_filters( 'licenser_admin_capability', 'manage_options', 'products' ) ) ) {
 		return false;
 	}
 
-	return 'open' === get_transient( licenser_media_frame_state_key() );
+	if ( ! isset( $_POST['licenser_release_upload'], $_POST['licenser_upload_nonce'] ) ) {
+		return false;
+	}
+
+	if ( '1' !== sanitize_text_field( wp_unslash( $_POST['licenser_release_upload'] ) ) ) {
+		return false;
+	}
+
+	return (bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['licenser_upload_nonce'] ) ), 'licenser_release_upload' );
 }
 
 /**
@@ -185,50 +199,15 @@ function licenser_protect_release_dir( $dir ) {
 }
 
 /**
- * Save media frame open/close state via AJAX so release uploads go to `/license-manager`.
- *
- * Scoped to the current admin user with a short 5-minute TTL so an abandoned
- * browser tab can never redirect site-wide uploads indefinitely.
- *
- * @return void
- */
-function licenser_media_frame_state_action() {
-	if ( ! current_user_can( 'manage_options' ) ) {
-		wp_send_json_error( [ 'message' => __( 'Unauthorized.', 'licenser' ) ], 403 );
-	}
-
-	if ( ! check_ajax_referer( 'licenser_media_frame_state', 'nonce', false ) ) {
-		wp_send_json_error( [ 'message' => __( 'Invalid nonce.', 'licenser' ) ], 403 );
-	}
-
-	$raw_state = isset( $_POST['state'] ) ? sanitize_key( wp_unslash( $_POST['state'] ) ) : 'close';
-	$state     = ( 'open' === $raw_state ) ? 'open' : 'close';
-	$key       = licenser_media_frame_state_key();
-
-	// Clean up legacy global option if present from earlier versions.
-	if ( false !== get_option( 'licenser_media_frame_state', false ) ) {
-		delete_option( 'licenser_media_frame_state' );
-	}
-
-	if ( 'open' === $state ) {
-		set_transient( $key, 'open', 5 * MINUTE_IN_SECONDS );
-	} else {
-		delete_transient( $key );
-	}
-
-	wp_send_json_success( $state );
-}
-add_action( 'wp_ajax_licenser_media_frame_state', 'licenser_media_frame_state_action' );
-
-/**
- * Attach custom upload directory filter prior to media upload.
+ * Attach custom upload directory filter strictly for verified Licenser release uploads.
  *
  * @param array $file Uploaded file data.
  * @return array
  */
 function licenser_license_manager_pre_upload( $file ) {
-	if ( licenser_is_release_media_frame_open() ) {
+	if ( licenser_is_release_upload_request() ) {
 		add_filter( 'upload_dir', 'licenser_license_manager_uploads_dir' );
+		add_filter( 'wp_handle_upload', 'licenser_license_manager_post_upload' );
 	}
 
 	return $file;
@@ -236,13 +215,26 @@ function licenser_license_manager_pre_upload( $file ) {
 add_filter( 'wp_handle_upload_prefilter', 'licenser_license_manager_pre_upload' );
 
 /**
- * Redirect uploads into `uploads/license-manager` while the Licenser release media modal is open.
+ * Remove the custom upload directory filter immediately after the release upload completes.
+ *
+ * @param array $upload Completed upload metadata.
+ * @return array
+ */
+function licenser_license_manager_post_upload( $upload ) {
+	remove_filter( 'upload_dir', 'licenser_license_manager_uploads_dir' );
+	remove_filter( 'wp_handle_upload', 'licenser_license_manager_post_upload' );
+
+	return $upload;
+}
+
+/**
+ * Redirect verified Licenser release uploads into `uploads/license-manager`.
  *
  * @param array $param Upload directory parameters.
  * @return array
  */
 function licenser_license_manager_uploads_dir( $param ) {
-	if ( licenser_is_release_media_frame_open() ) {
+	if ( licenser_is_release_upload_request() ) {
 		$mydir         = '/license-manager';
 		$param['path'] = $param['basedir'] . $mydir;
 		$param['url']  = $param['baseurl'] . $mydir;

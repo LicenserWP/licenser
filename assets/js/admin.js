@@ -509,39 +509,44 @@ jQuery(function ($) {
 	// -------------------------------------------------------------------------
 	// Media Frame File Picker + Live Image Previews
 	// -------------------------------------------------------------------------
-	var fileFrame;
+	var mediaFileFrame;
+	var releaseFileFrame;
 	var activeMediaBtn = null;
-	var isReleaseMediaOpen = false;
 
-	function setMediaState(state, useBeacon) {
-		if (!cfg.media_state_nonce) {
+	function applyReleaseUploadParams(frame) {
+		if (!frame || !frame.uploader || !cfg.release_upload_nonce) {
 			return;
 		}
-		var normalized = state === 'open' ? 'open' : 'close';
-		isReleaseMediaOpen = normalized === 'open';
-		var endpoint = cfg.ajaxurl || ajaxurl;
+		var params = {
+			licenser_release_upload: '1',
+			licenser_upload_nonce: cfg.release_upload_nonce
+		};
 
-		if (useBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
-			var params = new URLSearchParams();
-			params.append('action', 'licenser_media_frame_state');
-			params.append('nonce', cfg.media_state_nonce);
-			params.append('state', normalized);
-			navigator.sendBeacon(endpoint, params);
-			return;
+		if (frame.uploader.options && frame.uploader.options.uploader) {
+			frame.uploader.options.uploader.params = $.extend({}, frame.uploader.options.uploader.params || {}, params);
 		}
-
-		$.post(endpoint, {
-			action: 'licenser_media_frame_state',
-			nonce: cfg.media_state_nonce,
-			state: normalized
-		});
+		if (frame.uploader.uploader && typeof frame.uploader.uploader.param === 'function') {
+			frame.uploader.uploader.param(params);
+		}
 	}
 
-	$(window).on('beforeunload.licenserMedia', function () {
-		if (isReleaseMediaOpen) {
-			setMediaState('close', true);
-		}
-	});
+	function bindMediaSelection(frame) {
+		frame.on('select', function () {
+			if (!activeMediaBtn) {
+				return;
+			}
+			var attachment = frame.state().get('selection').first().toJSON();
+			var pushSelector = activeMediaBtn.attr('data-push_selector');
+			var filenameSelector = activeMediaBtn.attr('data-filename_selector');
+
+			if (pushSelector && attachment && attachment.url) {
+				$(pushSelector).val(attachment.url).trigger('change');
+			}
+			if (filenameSelector && attachment && attachment.filename && !$(filenameSelector).val()) {
+				$(filenameSelector).val(attachment.filename);
+			}
+		});
+	}
 
 	function updateMediaPreview($input) {
 		var previewSelector = $input.attr('data-preview-target');
@@ -585,41 +590,38 @@ jQuery(function ($) {
 		activeMediaBtn = $(this);
 		var isReleaseZip = activeMediaBtn.attr('data-media-scope') === 'release';
 
-		setMediaState(isReleaseZip ? 'open' : 'close');
-
-		if (undefined !== fileFrame) {
-			fileFrame.open();
+		if (isReleaseZip) {
+			if (undefined === releaseFileFrame) {
+				releaseFileFrame = wp.media({
+					title: msg('select_media_title', 'Select File'),
+					multiple: false,
+					library: {},
+					button: { text: msg('select_media_button', 'Use File') }
+				});
+				releaseFileFrame.on('uploader:ready', function () {
+					applyReleaseUploadParams(releaseFileFrame);
+				});
+				releaseFileFrame.on('open', function () {
+					applyReleaseUploadParams(releaseFileFrame);
+				});
+				bindMediaSelection(releaseFileFrame);
+			}
+			applyReleaseUploadParams(releaseFileFrame);
+			releaseFileFrame.open();
 			return;
 		}
 
-		fileFrame = wp.media.frames.file_frame = wp.media({
-			title: msg('select_media_title', 'Select File'),
-			multiple: false,
-			library: {},
-			button: { text: msg('select_media_button', 'Use File') }
-		});
+		if (undefined === mediaFileFrame) {
+			mediaFileFrame = wp.media({
+				title: msg('select_media_title', 'Select File'),
+				multiple: false,
+				library: {},
+				button: { text: msg('select_media_button', 'Use File') }
+			});
+			bindMediaSelection(mediaFileFrame);
+		}
 
-		fileFrame.on('select', function () {
-			if (!activeMediaBtn) {
-				return;
-			}
-			var attachment = fileFrame.state().get('selection').first().toJSON();
-			var pushSelector = activeMediaBtn.attr('data-push_selector');
-			var filenameSelector = activeMediaBtn.attr('data-filename_selector');
-
-			if (pushSelector && attachment && attachment.url) {
-				$(pushSelector).val(attachment.url).trigger('change');
-			}
-			if (filenameSelector && attachment && attachment.filename && !$(filenameSelector).val()) {
-				$(filenameSelector).val(attachment.filename);
-			}
-		});
-
-		fileFrame.on('close', function () {
-			setMediaState('close');
-		});
-
-		fileFrame.open();
+		mediaFileFrame.open();
 	});
 
 	// -------------------------------------------------------------------------

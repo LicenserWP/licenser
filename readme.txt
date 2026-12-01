@@ -1,10 +1,10 @@
-=== Licenser ===
+=== Licenser – Self-Hosted License & Update Server ===
 Contributors: mdshuvo, addonmaster
 Tags: license manager, software licensing, woocommerce, plugin updates, license key
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.8
+Stable tag: 1.0.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -78,6 +78,14 @@ No. Licenser is 100% self-hosted. All products, license keys, activations, and r
 
 == Changelog ==
 
+= 1.0.9 =
+* Added a 3-step **Migration & Import** workspace (`Licenser > Migration`) supporting Products, License Packages, and Licenses CSV imports with presets (Generic, EDD Software Licensing, Appsero, Freemius), interactive column mapping, dry-run simulation preview, sample CSV templates, and an AI conversion prompt.
+* Added **Server Health & Storage Diagnostics** integrated with both **SDK Studio** and WordPress **Site Health** (public REST ping reachability, release ZIP storage protection check, Nginx deny rule generator, database table verification, and runtime environment summary).
+* Added customizable license key generation patterns and upgraded SDK Studio client integration snippets.
+* Replaced the release media-upload state transient with per-request nonce-verified Plupload parameters and automatic `upload_dir` filter removal immediately after upload completion.
+* Updated public REST endpoint builders and local release path resolution to use `rest_url()` and `content_url()` dynamically instead of hardcoded `/wp-json/` or `/wp-content/` paths.
+* Added explicit nonce and `edit_post` capability checks to WooCommerce product/variation licensing metadata saves and tightened bulk action nonce verification order.
+
 = 1.0.8 =
 * Redesigned the complete Admin UI and WooCommerce Customer My Account portal with a unified, WCAG 2.1 AA–accessible WordPress-native `licenser-*` design system (zero inline scripts/styles, accessible confirmation modals with focus traps, toast feedback, and one-click copy controls).
 * Upgraded the Dashboard Overview with 5 KPI cards (including active domains and expiring-soon count), Recent Licenses, Recent Domain Activations, Quick Actions, and Setup/API status.
@@ -95,6 +103,9 @@ No. Licenser is 100% self-hosted. All products, license keys, activations, and r
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.9 =
+Adds 3-step CSV Migration & Import (with dry-run preview and EDD/Appsero/Freemius presets), Site Health & Server Diagnostics, customizable license key patterns, and security/compatibility hardening for custom REST and content URLs.
 
 = 1.0.8 =
 Major release: redesigned accessible Admin UI & dark SDK Studio, modular toggleable WooCommerce integration (HPOS-compatible, multi-quantity, refund auto-suspend, self-service portal), bulk key generator, CSV export, security hardening, and automatic settings/schema migration.

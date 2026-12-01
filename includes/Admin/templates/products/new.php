@@ -443,8 +443,8 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 					<!-- Section 5: Public API -->
 					<?php if ( ! empty( $licenser_product->uuid ) ) : ?>
 						<?php
-						$licenser_update_endpoint   = home_url( '/wp-json/licenser/v1/public/products/' . $licenser_product->uuid );
-						$licenser_activate_endpoint = home_url( '/wp-json/licenser/v1/public/license/' . $licenser_product->uuid . '/activate' );
+						$licenser_update_endpoint   = rest_url( 'licenser/v1/public/products/' . rawurlencode( (string) $licenser_product->uuid ) );
+						$licenser_activate_endpoint = rest_url( 'licenser/v1/public/license/' . rawurlencode( (string) $licenser_product->uuid ) . '/activate' );
 						?>
 						<div class="licenser-card licenser-anchor-target" id="public-api">
 							<div class="licenser-card__header">

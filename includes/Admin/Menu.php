@@ -97,9 +97,15 @@ class Menu {
 	 * @return void
 	 */
 	public function handle_products_bulk_actions() {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! current_user_can( (string) apply_filters( 'licenser_admin_capability', 'manage_options', 'products' ) ) ) {
 			return;
 		}
+
+		if ( ! isset( $_POST['_wpnonce'] ) ) {
+			return;
+		}
+
+		check_admin_referer( 'bulk-products' );
 
 		$action  = isset( $_POST['action'] ) && '-1' !== $_POST['action'] ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
 		$action2 = isset( $_POST['action2'] ) && '-1' !== $_POST['action2'] ? sanitize_key( wp_unslash( $_POST['action2'] ) ) : '';
@@ -108,8 +114,6 @@ class Menu {
 		if ( ! in_array( $bulk, [ 'bulk_delete', 'bulk_archive', 'bulk_activate' ], true ) ) {
 			return;
 		}
-
-		check_admin_referer( 'bulk-products' );
 
 		$ids   = isset( $_POST['product_id'] ) ? array_values( array_filter( wp_parse_id_list( wp_unslash( $_POST['product_id'] ) ) ) ) : [];
 		$count = 0;
@@ -156,6 +160,12 @@ class Menu {
 			return;
 		}
 
+		if ( ! isset( $_POST['_wpnonce'] ) ) {
+			return;
+		}
+
+		check_admin_referer( 'bulk-licenses' );
+
 		$action  = isset( $_POST['action'] ) && '-1' !== $_POST['action'] ? sanitize_key( wp_unslash( $_POST['action'] ) ) : '';
 		$action2 = isset( $_POST['action2'] ) && '-1' !== $_POST['action2'] ? sanitize_key( wp_unslash( $_POST['action2'] ) ) : '';
 		$bulk    = '' !== $action ? $action : $action2;
@@ -163,8 +173,6 @@ class Menu {
 		if ( ! in_array( $bulk, [ 'bulk_activate', 'bulk_deactivate', 'bulk_delete' ], true ) ) {
 			return;
 		}
-
-		check_admin_referer( 'bulk-licenses' );
 
 		$ids   = isset( $_POST['license_id'] ) ? array_values( array_filter( wp_parse_id_list( wp_unslash( $_POST['license_id'] ) ) ) ) : [];
 		$model = License::instance();

@@ -382,7 +382,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 							</div>
 						</div>
 						<div class="licenser-card__footer">
-							<span class="licenser-help"><?php esc_html_e( 'POST /wp-json/licenser/v1/public', 'licenser' ); ?></span>
+							<span class="licenser-help"><?php echo esc_html( 'POST ' . untrailingslashit( rest_url( 'licenser/v1/public' ) ) ); ?></span>
 							<button type="submit" class="licenser-btn licenser-btn--primary">
 								<span class="dashicons dashicons-controls-play" aria-hidden="true"></span>
 								<?php esc_html_e( 'Run Request', 'licenser' ); ?>

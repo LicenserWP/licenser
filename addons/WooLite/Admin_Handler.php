@@ -304,6 +304,8 @@ class Admin_Handler {
 
 		echo '<div class="options_group licenser-wc-options-group">';
 
+		wp_nonce_field( 'licenser_save_wc_product_meta', 'licenser_wc_meta_nonce' . $loop_index );
+
 		woocommerce_wp_checkbox(
 			[
 				'id'            => 'licenser_active_licensing' . $loop_index,
@@ -365,16 +367,23 @@ class Admin_Handler {
 	}
 
 	/**
-	 * Persist Licenser product/variation metadata.
-	 *
-	 * Nonce verification is handled by WooCommerce prior to firing save hooks.
+	 * Persist Licenser product/variation metadata after verifying user capability and nonce.
 	 *
 	 * @param int        $post_id    Product or variation post ID.
 	 * @param int|string $loop_index Optional variation loop index.
 	 * @return void
 	 */
 	public function save_fields( $post_id, $loop_index = '' ) {
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			return;
+		}
+
 		$maybe_loop = ( '' !== $loop_index ) ? '_' . $loop_index : '';
+		$nonce_key  = 'licenser_wc_meta_nonce' . $maybe_loop;
+
+		if ( ! isset( $_POST[ $nonce_key ] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $nonce_key ] ) ), 'licenser_save_wc_product_meta' ) ) {
+			return;
+		}
 
 		$fields_to_update = [
 			'licenser_active_licensing',
@@ -384,8 +393,7 @@ class Admin_Handler {
 		];
 
 		foreach ( $fields_to_update as $field ) {
-			$post_key = $field . $maybe_loop;
-			// phpcs:ignore WordPress.Security.NonceVerification.Missing -- Verified by WooCommerce before invoking product/variation save hooks.
+			$post_key    = $field . $maybe_loop;
 			$field_value = isset( $_POST[ $post_key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $post_key ] ) ) : '';
 			update_post_meta( $post_id, $field, $field_value );
 		}
