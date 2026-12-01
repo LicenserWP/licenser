@@ -1,5 +1,5 @@
 {
-    "name": "akshuvo/licenser",
+    "name": "licenserwp/licenser",
     "description": "Self-Hosted license manager for WordPress Plugins and Themes",
     "type": "wordpress-plugin",
     "autoload": {

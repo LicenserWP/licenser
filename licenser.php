@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Licenser – Self-Hosted License & Update Server
- * Plugin URI: https://github.com/akshuvo/licenser
+ * Plugin URI: https://github.com/LicenserWP/licenser
  * Description: Self-hosted license manager & automatic update server for WordPress plugins and themes — with domain limits, client SDK & WooCommerce delivery.
  * Author: AddonMaster
  * Author URI: https://addonmaster.com

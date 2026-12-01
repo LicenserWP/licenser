@@ -217,7 +217,7 @@ Portal child theme glue (`/Users/akshuvo/Local Sites/addonmaster-portal/app/publ
 | `licenser_license_matches_product` | `includes/controllers/License.php` | Filter whether a license is valid for a requested product ID (`$matches, $license, $product_id, $args`) — e.g., Pro Bundle / All-Access passes |
 | `licenser_admin_capability` | `includes/Admin/Menu.php` | Filter required capability per Licenser admin screen (`$cap, $context`), including `migration` (default `manage_options`) — e.g., Pro Support Agent role |
 | `licenser_rest_capability` | `includes/controllers/RestController.php` | Filter required capability per Licenser REST controller & verb (`$cap, $rest_base, $action, $request`); CSV import uses base `import`, action `create`, default `manage_options` |
-| `licenser_migration_docs_url` | `includes/Admin/templates/migration/migration.php` | Filter the Migration screen's guide URL (defaults to `https://github.com/akshuvo/licenser/tree/main/docs/migrations`) |
+| `licenser_migration_docs_url` | `includes/Admin/templates/migration/migration.php` | Filter the Migration screen's guide URL (defaults to `https://github.com/LicenserWP/licenser/tree/main/docs/migrations`) |
 | `licenser_sanitize_settings` | `includes/models/Settings.php` | Extend settings allowlist/sanitization (`$sanitized, $data`) |
 | `licenser_settings_tabs` | `includes/Admin/templates/settings/settings.php` | Register additional tabs on Licenser Settings (`$tabs`) |
 | `licenser_integrations` | `includes/controllers/Addons.php` | Register or customize toggleable store integrations (`$integrations`, e.g., WooCommerce, Easy Digital Downloads) |

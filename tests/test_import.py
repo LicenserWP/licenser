@@ -656,7 +656,7 @@ class ImportTests(unittest.TestCase):
         prompt_doc = (ROOT / 'docs/migrations/ai-agent-migration-prompt.md').read_text()
         prompt = prompt_doc.split('```text\n', 1)[1].rsplit('\n```', 1)[0]
         self.assertEqual(runtime['prompt'], prompt)
-        self.assertIn('https://github.com/akshuvo/licenser', prompt)
+        self.assertIn('https://github.com/LicenserWP/licenser', prompt)
 
 
 if __name__ == '__main__':

@@ -1,6 +1,6 @@
 # CSV migration to Licenser
 
-Licenser (Free) imports plugins, themes, license packages, license keys, customer metadata, and activated domains from **Licenser → Migration**. The importer is part of [akshuvo/licenser](https://github.com/akshuvo/licenser); it does not require Licenser Pro.
+Licenser (Free) imports plugins, themes, license packages, license keys, customer metadata, and activated domains from **Licenser → Migration**. The importer is part of [LicenserWP/licenser](https://github.com/LicenserWP/licenser); it does not require Licenser Pro.
 
 ## Recommended migration order
 

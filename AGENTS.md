@@ -1,12 +1,12 @@
 # Licenser — AI Agent Development Guide
 
-This repository owns **Licenser (Free)**, the self-hosted WordPress license & update server plugin bootstrapped by [`licenser.php`](licenser.php) (`https://github.com/akshuvo/licenser`). It powers licensing and automatic updates for AddonMaster products (such as Post Grid Master Pro) on `https://portal.addonmaster.com/`.
+This repository owns **Licenser (Free)**, the self-hosted WordPress license & update server plugin bootstrapped by [`licenser.php`](licenser.php) (`https://github.com/LicenserWP/licenser`). It powers licensing and automatic updates for AddonMaster products (such as Post Grid Master Pro) on `https://portal.addonmaster.com/`.
 
 Companion repositories and plugins are **separate projects** — never assume a shared Git root:
 
 | Component | Local Path | Git Repo / Role |
 |---|---|---|
-| **Licenser (Free)** *(this repo)* | `.../addonmaster-portal/app/public/wp-content/plugins/licenser` | `akshuvo/licenser` — core DB tables, REST API, admin UI, `WooLite` addon |
+| **Licenser (Free)** *(this repo)* | `.../addonmaster-portal/app/public/wp-content/plugins/licenser` | `LicenserWP/licenser` — core DB tables, REST API, admin UI, `WooLite` addon |
 | **Licenser Pro** | `.../addonmaster-portal/app/public/wp-content/plugins/licenser-pro` | `LicenserWP/licenser-pro` — separate extension repo (currently scaffolded) |
 | **Paddle Payment Gateway** | `.../addonmaster-portal/app/public/wp-content/plugins/wc-paddle-payment-gateway` | No `.git` root here — WooCommerce Paddle Classic checkout/webhook gateway |
 | **Licenser Client SDK** | `https://github.com/LicenserWP/client` (bundled in `gridmaster-pro/licenser/`) | Appsero-forked SDK embedded inside sold plugins/themes (`Licenser\Client`) |
@@ -21,7 +21,7 @@ Local development portal clone: `http://portal-addonmaster.local/` (WP Admin aut
 - [Architecture](docs/architecture.md) — bootstrap, PSR-4 autoloading, 6 custom DB tables (`DB_VERSION = 29`), models, controllers, caching, admin UI, and `WooLite` (HPOS-compatible).
 - [Integrations & API Contract](docs/integrations.md) — public & admin REST endpoints, `LicenserWP/client` wire contract, WooCommerce/Paddle order-to-license flow, hooks, and Free/Pro boundary.
 - [Development Workflow](docs/development.md) — Git roots/branches, deployment side effects, WordPress.org GitHub Actions auto-deploy (`wporg.yml` + `.wordpress/`), WPCS/PHPCS tooling (`phpcs.xml`), local environment, and coding conventions.
-- [WordPress.org Review Standards](docs/wporg-review-standards.md) — mandatory WP.org Plugin Review Team checklist (nonces/permissions, `rest_url()`/`content_url()` path helpers, per-request upload hooks, license/header/slug/trademark rules, Guidelines 1–18, and full pre-submission verification commands).
+- [WordPress.org Review Standards](docs/wporg-review-standards.md) — mandatory WP.org Plugin Review Team checklist (nonces/permissions, `rest_url()`/`content_url()` path helpers, per-request upload hooks, license/header/slug/trademark rules, Guidelines 1–18, and full pre-submission verification commands). Companion checklists live in `licenser-pro/AGENTS.md` and `licenser-pro/licenser/AGENTS.md`.
 - [Known Issues & Testing](docs/known-issues-and-testing.md) — completed stabilization record, remaining backlog items, automated WPCS/lint commands, and manual/integration verification matrices.
 
 ---

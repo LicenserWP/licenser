@@ -7,7 +7,7 @@ The active workspace is the LocalWP portal clone's plugins directory:
 
 | Directory | Git Root? | Remote | Current Branch (2026-11-26) | Notes |
 |---|---|---|---|---|
-| `licenser/` | Yes | `https://github.com/akshuvo/licenser.git` | `main` (`1401cee` + uncommitted changes) | Also has remote branches `dev`, `deploy`, `lwpdb-to-wpdb`, `migrate-from-old`, `vue` |
+| `licenser/` | Yes | `https://github.com/LicenserWP/licenser.git` | `main` (`1401cee` + uncommitted changes) | Also has remote branches `dev`, `deploy`, `lwpdb-to-wpdb`, `migrate-from-old`, `vue` |
 | `licenser-pro/` | Yes | `https://github.com/LicenserWP/licenser-pro.git` | `main` (`e613593`) | Initial Pro scaffold |
 | `wc-paddle-payment-gateway/` | No | — | — | Has `package.json` + `gulpfile.js` for `assets/src` -> `assets/dist` |
 | `plugins/` (parent dir) | No | — | — | Contains legacy `.cpanel.yml` and `.github/workflows/deploy.yml` from site backup; ignore for `licenser` Git ops |

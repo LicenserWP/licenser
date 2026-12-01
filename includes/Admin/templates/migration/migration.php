@@ -24,8 +24,8 @@ $licenser_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] )
 // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only workspace entity selection.
 $licenser_entity = isset( $_GET['entity'] ) ? sanitize_key( wp_unslash( $_GET['entity'] ) ) : 'products';
 $licenser_tab    = isset( $licenser_tabs[ $licenser_tab ] ) ? $licenser_tab : ( isset( $licenser_entities[ $licenser_entity ] ) ? $licenser_entity : 'products' );
-$licenser_docs   = (string) apply_filters( 'licenser_migration_docs_url', 'https://github.com/akshuvo/licenser/tree/main/docs/migrations' );
-$licenser_github = 'https://github.com/akshuvo/licenser/blob/main/docs/migrations/';
+$licenser_docs   = (string) apply_filters( 'licenser_migration_docs_url', 'https://github.com/LicenserWP/licenser/tree/main/docs/migrations' );
+$licenser_github = 'https://github.com/LicenserWP/licenser/blob/main/docs/migrations/';
 $licenser_items  = Product::instance()->get_all(
 	[
 		'status'  => 'all',

@@ -1,6 +1,6 @@
 <?php return array(
     'root' => array(
-        'name' => 'akshuvo/licenser',
+        'name' => 'licenserwp/licenser',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
         'reference' => 'f0c43b45ea9c2aaeebc912dc5b5e9dc3279582e7',
@@ -10,7 +10,7 @@
         'dev' => true,
     ),
     'versions' => array(
-        'akshuvo/licenser' => array(
+        'licenserwp/licenser' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
             'reference' => 'f0c43b45ea9c2aaeebc912dc5b5e9dc3279582e7',
