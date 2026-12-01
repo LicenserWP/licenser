@@ -89,10 +89,11 @@ does not activate customer licenses. See Pro's README for invocation and limits.
    - `licenser.php` declares HPOS (`custom_order_tables`) compatibility via `FeaturesUtil::declare_compatibility()`.
    - Always use WooCommerce CRUD methods (`$order->get_meta()`, `$order->update_meta_data()`, `$order->save()`) rather than raw `get_post_meta()`/`update_post_meta()` on orders.
 5. **Internationalization, WP.org Readiness & Naming:**
+   - Follow the complete pre-submission checklist in [`docs/wporg-review-standards.md`](wporg-review-standards.md) whenever reviewing code or preparing a WordPress.org release (covers Guidelines 1–18, explicit nonces/capabilities, dynamic `rest_url()`/`content_url()` paths, per-request upload hooks, GPLv2 `LICENSE` consistency, and naming/trademark rules).
    - Use text domain `'licenser'`, option key `licenser_settings`, and transient prefix `licenser_cache_`.
    - Include `if ( ! defined( 'ABSPATH' ) ) { exit; }` in every PHP file and avoid inline `<script>`/`<style>` tags in PHP templates.
-   - Keep `readme.txt` (`Stable tag`, `Tested up to`, `Requires PHP`) aligned with `licenser.php` and keep [`.distignore`](../.distignore) updated for WP.org release builds.
-   - Keep admin assets scoped strictly to Licenser screens (`Admin::enqueue_scripts()`) and WooCommerce `product` edit screens (`WooLite\Admin_Handler::admin_scripts()`).
+   - Keep `readme.txt` (`=== Plugin Name ===`, `Stable tag`, `Tested up to`, `Requires PHP`, `License`) aligned with `licenser.php` and `LICENSE`, and keep [`.distignore`](../.distignore) and [`.github/release-files.txt`](../.github/release-files.txt) updated for WP.org release builds.
+   - Keep admin assets scoped strictly to Licenser screens (`Admin::enqueue_scripts()`) and WooCommerce `product`/`order` edit screens (`WooLite\Admin_Handler::admin_scripts()`).
 
 ### SDK Studio integration maintenance
 
