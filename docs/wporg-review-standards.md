@@ -26,7 +26,7 @@ These are the #1 causes of WordPress.org review rejections and delays:
 - **Never skip explicit nonce or capability checks** by assuming a host plugin (such as WooCommerce's `woocommerce_process_product_meta` or `woocommerce_save_product_variation`) already verified them. Always emit your own `wp_nonce_field()` and verify both `current_user_can()` and `wp_verify_nonce()` / `check_admin_referer()` / `check_ajax_referer()` directly inside your handler.
 - **Verify nonces BEFORE reading state-changing `$_POST` / `$_REQUEST` fields** (e.g., check `if ( ! isset( $_POST['_wpnonce'] ) ) { return; }` and call `check_admin_referer()` before parsing bulk action parameters in `WP_List_Table` handlers).
 - **Keep `phpcs:ignore WordPress.Security.NonceVerification.Missing` at `0` occurrences** across the entire plugin. Only read-only view/filter `$_GET` parameters may use `NonceVerification.Recommended` with an inline justification.
-- **REST API endpoints:** All admin/write routes must define explicit `permission_callback` checking `current_user_can()`. Public routes (`__return_true`) must validate product ownership, license status, expiry, and domain state before returning sensitive data or streaming downloads.
+- **REST API endpoints:** All admin/write routes must define explicit `permission_callback` checking `current_user_can()`. Public routes (`__return_true`) must never expose non-public records (e.g., `draft` or `trash` products must return `404` on both lookup and download routes) and must validate product ownership, active status, license status, expiry, and domain state before returning data or streaming downloads.
 - **Never rely on `is_admin()` alone** as a permission check.
 
 ### 2.2 Input Sanitization & Validation
@@ -51,7 +51,7 @@ These are the #1 causes of WordPress.org review rejections and delays:
 WordPress installs may use plain permalinks, custom REST prefixes (`rest_url_prefix`), or custom `WP_CONTENT_DIR` / `WP_CONTENT_URL` paths.
 
 - **Never hardcode `/wp-json/`** in PHP or JS URL builders. Always use `rest_url()` (e.g., `rest_url( 'licenser/v1/public/...' )`).
-- **Never hardcode `/wp-content`** when mapping URLs to filesystem paths. Derive the URL path dynamically with `wp_parse_url( content_url(), PHP_URL_PATH )` and combine with `WP_CONTENT_DIR`.
+- **Never hardcode `/wp-content`** or map uploads URLs under `ABSPATH` / `WP_CONTENT_DIR`. Always match **both `https://` and `http://` schemes** (via `set_url_scheme()`) against `wp_upload_dir()['baseurl']` -> `wp_upload_dir()['basedir']`, and derive relative uploads paths via `wp_parse_url( $wp_uploads_url, PHP_URL_PATH )`.
 - **Use WordPress path/URL helpers everywhere:**
   - Plugin files/URLs: `plugin_dir_path()`, `plugin_dir_url()`, `plugins_url()`
   - Uploads & runtime writes: `wp_upload_dir()` (never write runtime files inside the plugin directory; write protective `index.php`/`.htaccess` via `WP_Filesystem` only inside `uploads/license-manager/`).

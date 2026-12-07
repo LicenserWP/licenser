@@ -240,7 +240,7 @@ class Public_Apis extends RestController {
 			]
 		);
 
-		if ( ! $product ) {
+		if ( ! $product || 'active' !== (string) $product->status ) {
 			return new WP_Error(
 				'not_found',
 				__( 'Invalid Product UUID.', 'licenser' ),
@@ -387,7 +387,7 @@ class Public_Apis extends RestController {
 			]
 		);
 
-		if ( ! $product ) {
+		if ( ! $product || 'active' !== (string) $product->status ) {
 			return new WP_Error(
 				'not_found',
 				__( 'Invalid Product ID.', 'licenser' ),

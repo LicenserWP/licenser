@@ -92,26 +92,10 @@ function licenser_product_download_url( $product_uuid, $license_key = '' ) {
  * @return array{remote_file: bool, file_path: string}
  */
 function licenser_parse_file_path( $file_path ) {
+	$file_path      = trim( (string) $file_path );
 	$wp_uploads     = wp_upload_dir();
-	$wp_uploads_dir = $wp_uploads['basedir'];
-	$wp_uploads_url = $wp_uploads['baseurl'];
-
-	/*
-	 * Replace uploads dir, site URL, etc. with absolute counterparts if possible.
-	 * Note the str_replace on site_url is intentional so HTTP files still resolve when HTTPS is forced.
-	 */
-	$replacements = [
-		$wp_uploads_url                  => $wp_uploads_dir,
-		network_site_url( '/', 'https' ) => ABSPATH,
-		str_replace( 'https:', 'http:', network_site_url( '/', 'http' ) ) => ABSPATH,
-		site_url( '/', 'https' )         => ABSPATH,
-		str_replace( 'https:', 'http:', site_url( '/', 'http' ) ) => ABSPATH,
-	];
-
-	$count            = 0;
-	$file_path        = str_replace( array_keys( $replacements ), array_values( $replacements ), $file_path, $count );
-	$parsed_file_path = wp_parse_url( $file_path );
-	$remote_file      = ( 0 === $count );
+	$wp_uploads_dir = untrailingslashit( (string) $wp_uploads['basedir'] );
+	$wp_uploads_url = untrailingslashit( (string) $wp_uploads['baseurl'] );
 
 	// Paths that begin with '//' are always remote URLs.
 	if ( '//' === substr( $file_path, 0, 2 ) ) {
@@ -121,23 +105,48 @@ function licenser_parse_file_path( $file_path ) {
 		];
 	}
 
-	$content_url_path = untrailingslashit( (string) wp_parse_url( content_url(), PHP_URL_PATH ) );
+	/*
+	 * Match both HTTP and HTTPS schemes against wp_upload_dir() so customized
+	 * uploads directories resolve reliably regardless of URL scheme.
+	 */
+	$url_prefixes = [];
+	if ( '' !== $wp_uploads_url && '' !== $wp_uploads_dir ) {
+		$url_prefixes[ set_url_scheme( $wp_uploads_url, 'https' ) ] = $wp_uploads_dir;
+		$url_prefixes[ set_url_scheme( $wp_uploads_url, 'http' ) ]  = $wp_uploads_dir;
+	}
 
-	// See if path needs ABSPATH prepended to work.
-	if ( file_exists( ABSPATH . $file_path ) ) {
-		$remote_file = false;
-		$file_path   = ABSPATH . $file_path;
-	} elseif ( '' !== $content_url_path && 0 === strpos( $file_path, $content_url_path . '/' ) ) {
-		$remote_file = false;
-		$resolved    = realpath( WP_CONTENT_DIR . substr( $file_path, strlen( $content_url_path ) ) );
-		$file_path   = $resolved ? $resolved : $file_path;
-	} elseif ( ( ! isset( $parsed_file_path['scheme'] ) || ! in_array( $parsed_file_path['scheme'], [ 'http', 'https', 'ftp' ], true ) ) && isset( $parsed_file_path['path'] ) ) {
-		$remote_file = false;
-		$file_path   = $parsed_file_path['path'];
+	foreach ( $url_prefixes as $url_prefix => $dir_prefix ) {
+		if ( 0 === strpos( $file_path, $url_prefix . '/' ) ) {
+			return [
+				'remote_file' => false,
+				'file_path'   => $dir_prefix . substr( $file_path, strlen( $url_prefix ) ),
+			];
+		}
+	}
+
+	// Resolve root-relative paths under the configured uploads URL path.
+	$uploads_url_path = untrailingslashit( (string) wp_parse_url( $wp_uploads_url, PHP_URL_PATH ) );
+
+	if ( '' !== $uploads_url_path && '' !== $wp_uploads_dir && 0 === strpos( $file_path, $uploads_url_path . '/' ) ) {
+		$resolved = realpath( $wp_uploads_dir . substr( $file_path, strlen( $uploads_url_path ) ) );
+		return [
+			'remote_file' => false,
+			'file_path'   => $resolved ? $resolved : $wp_uploads_dir . substr( $file_path, strlen( $uploads_url_path ) ),
+		];
+	}
+
+	$parsed_file_path = wp_parse_url( $file_path );
+	$is_remote_scheme = isset( $parsed_file_path['scheme'] ) && in_array( strtolower( (string) $parsed_file_path['scheme'] ), [ 'http', 'https', 'ftp' ], true );
+
+	if ( ! $is_remote_scheme && isset( $parsed_file_path['path'] ) ) {
+		return [
+			'remote_file' => false,
+			'file_path'   => $parsed_file_path['path'],
+		];
 	}
 
 	return [
-		'remote_file' => $remote_file,
+		'remote_file' => true,
 		'file_path'   => $file_path,
 	];
 }
@@ -336,16 +345,27 @@ function licenser_delete_cache( $key, $sql_method = false ) {
 		global $wpdb;
 
 		$like_transient = $wpdb->esc_like( '_transient_' . $full_key ) . '%';
-		$like_timeout   = $wpdb->esc_like( '_transient_timeout_' . $full_key ) . '%';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		return $wpdb->query(
+		$option_names = $wpdb->get_col(
 			$wpdb->prepare(
-				"DELETE FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s",
-				$like_transient,
-				$like_timeout
+				"SELECT option_name FROM {$wpdb->options} WHERE option_name LIKE %s",
+				$like_transient
 			)
 		);
+
+		$deleted = 0;
+		foreach ( (array) $option_names as $option_name ) {
+			$option_name = (string) $option_name;
+			if ( 0 === strpos( $option_name, '_transient_' ) ) {
+				$transient_name = substr( $option_name, strlen( '_transient_' ) );
+				if ( delete_transient( $transient_name ) ) {
+					++$deleted;
+				}
+			}
+		}
+
+		return $deleted;
 	}
 
 	return delete_transient( $full_key );
