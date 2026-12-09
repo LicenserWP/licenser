@@ -3062,6 +3062,23 @@ body[class*="licenser"] #wpfooter {
 	display: inline-flex;
 	align-items: center;
 	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.licenser-addon-docs-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	font-size: 12.5px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.licenser-addon-docs-link .dashicons {
+	font-size: 14px;
+	width: 14px;
+	height: 14px;
+	line-height: 14px;
 }
 
 .licenser-addon-card__meta {

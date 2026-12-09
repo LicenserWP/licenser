@@ -82,6 +82,7 @@ class Addons {
 				'available'        => true,
 				'default_enabled'  => true,
 				'settings_url'     => admin_url( 'admin.php?page=licenser-settings&tab=woocommerce' ),
+				'docs_url'         => 'https://addonmaster.com/docs/woocommerce-integration-customer-portal-woocommerce-lite/',
 				'features'         => [
 					__( 'Automatic key delivery in order emails & HPOS meta box', 'licenser' ),
 					__( 'Multi-quantity licensing & auto-suspend on refund/cancel', 'licenser' ),
@@ -104,6 +105,7 @@ class Addons {
 				'is_pro'           => true,
 				'default_enabled'  => false,
 				'settings_url'     => '',
+				'docs_url'         => 'https://addonmaster.com/docs/licenser-pro-subscriptions-renewals-plan-upgrades-woocommerce-edd-surecart/#easy-digital-downloads',
 				'features'         => [
 					__( 'Map EDD Downloads & Variable Prices to Licenser packages', 'licenser' ),
 					__( 'Automatic license key delivery on payment completion', 'licenser' ),
@@ -126,6 +128,7 @@ class Addons {
 				'is_pro'           => true,
 				'default_enabled'  => false,
 				'settings_url'     => '',
+				'docs_url'         => 'https://addonmaster.com/docs/licenser-pro-subscriptions-renewals-plan-upgrades-woocommerce-edd-surecart/#surecart',
 				'features'         => [
 					__( 'Map SureCart products and price variants to Licenser packages', 'licenser' ),
 					__( 'Generate license keys on purchase confirmation & webhook events', 'licenser' ),

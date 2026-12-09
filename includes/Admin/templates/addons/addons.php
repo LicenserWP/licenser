@@ -59,6 +59,7 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 					$licenser_int_dep_active = $licenser_addons->is_dependency_active( $licenser_int_slug );
 					$licenser_int_dep_name   = isset( $licenser_int['dependency_name'] ) ? (string) $licenser_int['dependency_name'] : '';
 					$licenser_int_settings   = isset( $licenser_int['settings_url'] ) ? (string) $licenser_int['settings_url'] : '';
+					$licenser_int_docs       = isset( $licenser_int['docs_url'] ) ? (string) $licenser_int['docs_url'] : '';
 
 					$licenser_card_classes = 'licenser-addon-card';
 					if ( $licenser_int_available && ! $licenser_int_enabled ) {
@@ -134,6 +135,12 @@ $licenser_pro_active   = defined( 'LICENSER_PRO_VERSION' );
 									<span class="licenser-addon-card__meta">
 										<?php esc_html_e( 'Planned Integration', 'licenser' ); ?>
 									</span>
+								<?php endif; ?>
+								<?php if ( '' !== $licenser_int_docs ) : ?>
+									<a href="<?php echo esc_url( $licenser_int_docs ); ?>" target="_blank" rel="noopener noreferrer" class="licenser-link-more licenser-addon-docs-link" aria-label="<?php echo esc_attr( sprintf( /* translators: %s: Integration name. */ __( '%s documentation (opens in a new tab)', 'licenser' ), $licenser_int_name ) ); ?>">
+										<?php esc_html_e( 'Docs', 'licenser' ); ?>
+										<span class="dashicons dashicons-external" aria-hidden="true"></span>
+									</a>
 								<?php endif; ?>
 							</div>
 
