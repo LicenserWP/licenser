@@ -33,6 +33,13 @@ class ProductsListTable extends \WP_List_Table {
 	protected $stable_releases = [];
 
 	/**
+	 * Cached active pre-releases indexed by product ID.
+	 *
+	 * @var array<int, object|null>
+	 */
+	protected $prereleases = [];
+
+	/**
 	 * Active product type (`plugin` or `theme`).
 	 *
 	 * @var string
@@ -201,19 +208,40 @@ class ProductsListTable extends \WP_List_Table {
 	 * @return string
 	 */
 	protected function column_version( $item ) {
-		$id      = absint( $item->id );
-		$release = isset( $this->stable_releases[ $id ] ) ? $this->stable_releases[ $id ] : null;
+		$id         = absint( $item->id );
+		$release    = isset( $this->stable_releases[ $id ] ) ? $this->stable_releases[ $id ] : null;
+		$prerelease = isset( $this->prereleases[ $id ] ) ? $this->prereleases[ $id ] : null;
 
-		if ( ! $release || empty( $release->version ) ) {
+		if ( ( ! $release || empty( $release->version ) ) && ( ! $prerelease || empty( $prerelease->version ) ) ) {
 			return '<span class="licenser-badge licenser-badge--inactive">' . esc_html__( 'No Release', 'licenser' ) . '</span>';
 		}
 
-		$ts        = ! empty( $release->release_date ) ? strtotime( (string) $release->release_date ) : false;
-		$date_html = $ts ? '<span class="licenser-cell-secondary licenser-tabular">' . esc_html( licenser_date( 'M j, Y', $ts ) ) . '</span>' : '';
+		$badges = '';
+		if ( $release && ! empty( $release->version ) ) {
+			$badges .= sprintf(
+				'<span class="licenser-badge licenser-badge--active">v%s</span>',
+				esc_html( (string) $release->version )
+			);
+		}
+		if ( $prerelease && ! empty( $prerelease->version ) ) {
+			$ch      = ProductRelease::normalize_channel( isset( $prerelease->channel ) ? $prerelease->channel : 'beta' );
+			$b_class = ( 'rc' === $ch ) ? 'licenser-badge--accent' : 'licenser-badge--warning';
+			$b_label = ( 'rc' === $ch ) ? __( 'RC', 'licenser' ) : __( 'Beta', 'licenser' );
+			$badges .= sprintf(
+				' <span class="licenser-badge %1$s">%2$s v%3$s</span>',
+				esc_attr( $b_class ),
+				esc_html( $b_label ),
+				esc_html( (string) $prerelease->version )
+			);
+		}
+
+		$primary_release = $release ? $release : $prerelease;
+		$ts              = ! empty( $primary_release->release_date ) ? strtotime( (string) $primary_release->release_date ) : false;
+		$date_html       = $ts ? '<span class="licenser-cell-secondary licenser-tabular">' . esc_html( licenser_date( 'M j, Y', $ts ) ) . '</span>' : '';
 
 		return sprintf(
-			'<div class="licenser-cell-stack"><span><span class="licenser-badge licenser-badge--active">v%1$s</span></span>%2$s</div>',
-			esc_html( (string) $release->version ),
+			'<div class="licenser-cell-stack"><span>%1$s</span>%2$s</div>',
+			$badges,
 			$date_html
 		);
 	}
@@ -370,7 +398,9 @@ class ProductsListTable extends \WP_List_Table {
 
 			$release_model = ProductRelease::instance();
 			foreach ( $ids as $pid ) {
-				$this->stable_releases[ absint( $pid ) ] = $release_model->get_stable( absint( $pid ) );
+				$pid                           = absint( $pid );
+				$this->stable_releases[ $pid ] = $release_model->get_stable( $pid );
+				$this->prereleases[ $pid ]     = $release_model->get_latest_prerelease( $pid );
 			}
 		}
 

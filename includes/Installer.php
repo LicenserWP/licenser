@@ -16,7 +16,7 @@ class Installer {
 	 *
 	 * @var int
 	 */
-	const DB_VERSION = 29;
+	const DB_VERSION = 30;
 
 	/**
 	 * Database schema version.
@@ -85,12 +85,14 @@ class Installer {
 				id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 				product_id int(11) NOT NULL,
 				version varchar(30) DEFAULT NULL,
+				channel varchar(20) NOT NULL DEFAULT 'stable',
 				changelog text DEFAULT NULL,
 				file_name varchar(255) DEFAULT NULL,
 				download_link varchar(255) DEFAULT NULL,
 				release_date datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
 				PRIMARY KEY  (id),
-				KEY idx_product_id (product_id)
+				KEY idx_product_id (product_id),
+				KEY idx_product_channel (product_id, channel)
 			) {$charset_collate};";
 
 			// License packages table.

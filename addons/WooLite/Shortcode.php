@@ -69,6 +69,7 @@ class Shortcode {
 					$product_id,
 					[
 						'inc_stable_release' => true,
+						'inc_prerelease'     => true,
 						'inc_releases'       => false,
 						'inc_packages'       => false,
 					]
@@ -155,16 +156,26 @@ class Shortcode {
 				<div class="licenser-portal__list">
 					<?php
 					foreach ( $hydrated_items as $item ) :
-						$license        = $item['license'];
-						$product        = $item['product'];
-						$license_id     = absint( $license->id );
-						$license_key    = sanitize_text_field( (string) $license->license_key );
-						$domain_limit   = absint( $license->domain_limit );
-						$is_lifetime    = ( 1 === (int) $license->is_lifetime );
-						$computed       = (string) $item['computed'];
-						$can_download   = in_array( $computed, [ 'active', 'expiring_soon' ], true ) && ! empty( $product->uuid );
-						$download_link  = $can_download ? licenser_product_download_url( (string) $product->uuid, $license_key ) : '';
-						$stable_version = ( ! empty( $product->stable_release ) && ! empty( $product->stable_release->version ) ) ? (string) $product->stable_release->version : '';
+						$license            = $item['license'];
+						$product            = $item['product'];
+						$license_id         = absint( $license->id );
+						$license_key        = sanitize_text_field( (string) $license->license_key );
+						$domain_limit       = absint( $license->domain_limit );
+						$is_lifetime        = ( 1 === (int) $license->is_lifetime );
+						$computed           = (string) $item['computed'];
+						$can_download       = in_array( $computed, [ 'active', 'expiring_soon' ], true ) && ! empty( $product->uuid );
+						$download_link      = $can_download ? licenser_product_download_url( (string) $product->uuid, $license_key ) : '';
+						$stable_version     = ( ! empty( $product->stable_release ) && ! empty( $product->stable_release->version ) ) ? (string) $product->stable_release->version : '';
+						$prerelease         = ( ! empty( $product->prerelease ) && ! empty( $product->prerelease->version ) ) ? $product->prerelease : null;
+						$prerelease_channel = ( $prerelease && ! empty( $prerelease->channel ) && 'rc' === $prerelease->channel ) ? 'rc' : 'beta';
+						$prerelease_link    = ( $can_download && $prerelease ) ? licenser_product_download_url(
+							(string) $product->uuid,
+							$license_key,
+							[
+								'version' => (string) $prerelease->version,
+								'channel' => $prerelease_channel,
+							]
+						) : '';
 
 						$status_labels = [
 							'active'        => __( 'Active', 'licenser' ),
@@ -269,6 +280,15 @@ class Shortcode {
 										}
 										?>
 									</a>
+									<?php if ( $prerelease_link && $prerelease ) : ?>
+										<a target="_blank" rel="noopener noreferrer" href="<?php echo esc_url( $prerelease_link ); ?>" class="licenser-portal-btn licenser-portal-btn--secondary">
+											<?php
+											$pre_label = ( 'rc' === $prerelease_channel ) ? __( 'RC', 'licenser' ) : __( 'Beta', 'licenser' );
+											/* translators: 1: Channel label (Beta or RC), 2: Pre-release version. */
+											echo esc_html( sprintf( __( 'Download %1$s v%2$s', 'licenser' ), $pre_label, (string) $prerelease->version ) );
+											?>
+										</a>
+									<?php endif; ?>
 								<?php else : ?>
 									<span class="licenser-portal-note">
 										<?php

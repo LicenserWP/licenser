@@ -32,6 +32,7 @@ class Product {
 				'product_id'  => 0,
 				'license_key' => '',
 				'version'     => '',
+				'channel'     => '',
 				'ref_domain'  => '',
 			]
 		);
@@ -74,15 +75,34 @@ class Product {
 			);
 		}
 
-		// Get requested or latest release.
-		$release = ProductRelease::instance()->get(
-			$product_id,
-			[
-				'columns' => [ 'download_link', 'version', 'file_name' ],
-				'version' => $args['version'],
-				'get_by'  => 'product_id',
-			]
-		);
+		// Resolve requested version, requested channel, or latest stable release.
+		$release_model = ProductRelease::instance();
+		$version_arg   = sanitize_text_field( (string) $args['version'] );
+		$channel_arg   = sanitize_key( (string) $args['channel'] );
+
+		if ( '' !== $version_arg ) {
+			$release = $release_model->get(
+				$product_id,
+				[
+					'columns' => [ 'download_link', 'version', 'file_name', 'channel' ],
+					'version' => $version_arg,
+					'get_by'  => 'product_id',
+				]
+			);
+		} elseif ( in_array( $channel_arg, [ 'beta', 'rc', 'prerelease' ], true ) ) {
+			$release = $release_model->get_latest_for_channel( $product_id, $channel_arg );
+		} else {
+			$release = $release_model->get_stable( $product_id );
+			if ( empty( $release ) ) {
+				$release = $release_model->get(
+					$product_id,
+					[
+						'columns' => [ 'download_link', 'version', 'file_name', 'channel' ],
+						'get_by'  => 'product_id',
+					]
+				);
+			}
+		}
 
 		if ( empty( $release ) || empty( $release->download_link ) ) {
 			return new WP_Error(

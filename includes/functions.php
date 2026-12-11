@@ -64,9 +64,10 @@ function licenser_api_url() {
  *
  * @param string $product_uuid Product UUID.
  * @param string $license_key  Optional license key.
+ * @param array  $args         Optional query arguments (`version`, `channel`).
  * @return string
  */
-function licenser_product_download_url( $product_uuid, $license_key = '' ) {
+function licenser_product_download_url( $product_uuid, $license_key = '', $args = [] ) {
 	$route = 'licenser/v1/public/products/download/' . rawurlencode( (string) $product_uuid );
 	$url   = rest_url( $route );
 
@@ -77,12 +78,23 @@ function licenser_product_download_url( $product_uuid, $license_key = '' ) {
 		$url = $custom_base . substr( $url, strlen( $default_home ) );
 	}
 
-	return add_query_arg(
-		[
-			'license_key' => $license_key,
-		],
-		$url
-	);
+	$query = [
+		'license_key' => $license_key,
+	];
+
+	if ( is_array( $args ) ) {
+		if ( ! empty( $args['version'] ) ) {
+			$query['version'] = sanitize_text_field( (string) $args['version'] );
+		}
+		if ( ! empty( $args['channel'] ) ) {
+			$channel = sanitize_key( (string) $args['channel'] );
+			if ( in_array( $channel, [ 'stable', 'beta', 'rc' ], true ) ) {
+				$query['channel'] = $channel;
+			}
+		}
+	}
+
+	return add_query_arg( $query, $url );
 }
 
 /**

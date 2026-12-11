@@ -928,6 +928,11 @@ jQuery(function ($) {
 		return parsed.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
 	}
 
+	function normalizeReleaseChannel(ch) {
+		var val = String(ch || 'stable').toLowerCase();
+		return val === 'beta' || val === 'rc' ? val : 'stable';
+	}
+
 	function renderReleasesList(releases) {
 		var $list = $('#licenser-releases-list');
 		if (!$list.length) {
@@ -940,14 +945,48 @@ jQuery(function ($) {
 		}
 		$('.licenser-releases-empty').hide();
 
+		var latestStableId = 0;
+		var latestPreId = 0;
+		releases.forEach(function (rel) {
+			var ch = normalizeReleaseChannel(rel.channel);
+			if (!latestStableId && ch === 'stable') {
+				latestStableId = parseInt(rel.id, 10) || 0;
+			}
+			if (!latestPreId && (ch === 'beta' || ch === 'rc')) {
+				latestPreId = parseInt(rel.id, 10) || 0;
+			}
+		});
+
 		releases.forEach(function (rel, idx) {
-			var isStable = idx === 0;
+			var relId = parseInt(rel.id, 10) || 0;
+			var ch = normalizeReleaseChannel(rel.channel);
+			var isStable = latestStableId > 0 && relId === latestStableId;
+			var isLatestPre = latestPreId > 0 && relId === latestPreId;
+			var badgeClass = 'licenser-badge--inactive';
+			var badgeLabel = msg('previous', 'Previous');
+
+			if (isStable) {
+				badgeClass = 'licenser-badge--active';
+				badgeLabel = msg('stable', 'Stable');
+			} else if (isLatestPre && ch === 'rc') {
+				badgeClass = 'licenser-badge--accent';
+				badgeLabel = msg('rc', 'RC');
+			} else if (isLatestPre && ch === 'beta') {
+				badgeClass = 'licenser-badge--warning';
+				badgeLabel = msg('beta', 'Beta');
+			} else if (ch === 'rc') {
+				badgeLabel = msg('previous_rc', 'Previous RC');
+			} else if (ch === 'beta') {
+				badgeLabel = msg('previous_beta', 'Previous Beta');
+			}
+
 			var rawDate = rel.release_date ? String(rel.release_date).slice(0, 10) : '';
 			var html = renderTemplate('licenser-tmpl-release-item', {
 				id: rel.id || '',
 				version: rel.version || '',
-				badge_class: isStable ? 'licenser-badge--active' : 'licenser-badge--inactive',
-				badge_label: isStable ? msg('stable', 'Stable') : msg('previous', 'Previous'),
+				channel: ch,
+				badge_class: badgeClass,
+				badge_label: badgeLabel,
 				date_formatted: formatReleaseDateShort(rel.release_date),
 				release_date_iso: rawDate,
 				file_name: rel.file_name || '',
@@ -955,7 +994,7 @@ jQuery(function ($) {
 				changelog: rel.changelog || ''
 			});
 			var $item = $(html);
-			if (isStable) {
+			if (idx === 0) {
 				$item.addClass('is-open');
 			}
 			$list.append($item);
@@ -969,6 +1008,7 @@ jQuery(function ($) {
 				id: '',
 				form_title: data && data.id ? msg('edit_release', 'Edit Release') : msg('add_new_release', 'Add New Release'),
 				version: '',
+				channel: 'stable',
 				release_date: today,
 				file_name: '',
 				download_link: '',
@@ -979,8 +1019,29 @@ jQuery(function ($) {
 
 		var html = renderTemplate('licenser-tmpl-release-form', d);
 		$('.licenser-add-release-form').html(html);
+		var $ch = $('#licenser-rel-channel');
+		$ch.val(normalizeReleaseChannel(d.channel)).data('manual', Boolean(data && data.id));
 		$('#licenser-rel-version').trigger('focus');
 	}
+
+	$(document).on('change', '#licenser-rel-channel', function () {
+		$(this).data('manual', true);
+	});
+
+	$(document).on('input', '#licenser-rel-version', function () {
+		var $ch = $('#licenser-rel-channel');
+		if (!$ch.length || $ch.data('manual')) {
+			return;
+		}
+		var ver = String($(this).val() || '').toLowerCase();
+		if (/-rc(?:\.|\d|$)/.test(ver)) {
+			$ch.val('rc');
+		} else if (/-(?:beta|alpha|dev|pre)(?:\.|\d|$)/.test(ver)) {
+			$ch.val('beta');
+		} else {
+			$ch.val('stable');
+		}
+	});
 
 	$(document).on('click', '.licenser-add-release-btn', function (e) {
 		e.preventDefault();
@@ -994,6 +1055,7 @@ jQuery(function ($) {
 		openReleaseEditorForm({
 			id: $btn.attr('data-id') || '',
 			version: $btn.attr('data-version') || '',
+			channel: $btn.attr('data-channel') || 'stable',
 			release_date: $btn.attr('data-date') || '',
 			file_name: $btn.attr('data-filename') || '',
 			download_link: $btn.attr('data-url') || '',
@@ -1014,6 +1076,7 @@ jQuery(function ($) {
 			id: parseInt($('#licenser-rel-id').val(), 10) || 0,
 			product_id: productId,
 			version: String($('#licenser-rel-version').val() || '').trim(),
+			channel: normalizeReleaseChannel($('#licenser-rel-channel').val()),
 			release_date: String($('#licenser-rel-date').val() || '').trim(),
 			file_name: String($('#licenser-rel-filename').val() || '').trim(),
 			download_link: String($('#licenser-rel-url').val() || '').trim(),

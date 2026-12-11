@@ -54,7 +54,11 @@ $licenser_submit_button_label = $licenser_is_edit ? __( 'Save Changes', 'license
 $licenser_list_page           = ( 'theme' === $licenser_product->product_type ) ? 'licenser-themes' : 'licenser-plugins';
 $licenser_back_label          = ( 'theme' === $licenser_product->product_type ) ? __( 'Themes', 'licenser' ) : __( 'Plugins', 'licenser' );
 $licenser_status_val          = ! empty( $licenser_product->status ) ? (string) $licenser_product->status : 'active';
-$licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (string) $licenser_releases[0]->version : '';
+$licenser_stable_release      = $licenser_product_id > 0 ? ProductRelease::instance()->get_stable( $licenser_product_id ) : null;
+$licenser_prerelease          = $licenser_product_id > 0 ? ProductRelease::instance()->get_latest_prerelease( $licenser_product_id ) : null;
+$licenser_stable_ver          = ! empty( $licenser_stable_release->version ) ? (string) $licenser_stable_release->version : '';
+$licenser_stable_release_id   = ! empty( $licenser_stable_release->id ) ? absint( $licenser_stable_release->id ) : 0;
+$licenser_prerelease_id       = ! empty( $licenser_prerelease->id ) ? absint( $licenser_prerelease->id ) : 0;
 ?>
 <div class="wrap licenser-wrap">
 	<div class="licenser-app">
@@ -123,12 +127,19 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 							<div class="licenser-side-summary__metrics">
 								<div class="licenser-side-stat">
 									<span class="licenser-side-stat__val"><?php echo $licenser_stable_ver ? esc_html( 'v' . $licenser_stable_ver ) : '&mdash;'; ?></span>
-									<span class="licenser-side-stat__lbl"><?php esc_html_e( 'Latest', 'licenser' ); ?></span>
+									<span class="licenser-side-stat__lbl"><?php esc_html_e( 'Stable', 'licenser' ); ?></span>
 								</div>
-								<div class="licenser-side-stat">
-									<span class="licenser-side-stat__val"><?php echo esc_html( number_format_i18n( $licenser_dep['licenses'] ) ); ?></span>
-									<span class="licenser-side-stat__lbl"><?php esc_html_e( 'Licenses', 'licenser' ); ?></span>
-								</div>
+								<?php if ( $licenser_prerelease && ! empty( $licenser_prerelease->version ) ) : ?>
+									<div class="licenser-side-stat">
+										<span class="licenser-side-stat__val"><?php echo esc_html( 'v' . (string) $licenser_prerelease->version ); ?></span>
+										<span class="licenser-side-stat__lbl"><?php echo 'rc' === ProductRelease::normalize_channel( $licenser_prerelease->channel ?? 'beta' ) ? esc_html__( 'RC', 'licenser' ) : esc_html__( 'Beta', 'licenser' ); ?></span>
+									</div>
+								<?php else : ?>
+									<div class="licenser-side-stat">
+										<span class="licenser-side-stat__val"><?php echo esc_html( number_format_i18n( $licenser_dep['licenses'] ) ); ?></span>
+										<span class="licenser-side-stat__lbl"><?php esc_html_e( 'Licenses', 'licenser' ); ?></span>
+									</div>
+								<?php endif; ?>
 							</div>
 							<div class="licenser-side-summary__links">
 								<a class="licenser-btn licenser-btn--secondary licenser-btn--sm" href="<?php echo esc_url( admin_url( 'admin.php?page=licenser-licenses&product_id=' . $licenser_product_id ) ); ?>">
@@ -248,7 +259,7 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 							<div class="licenser-card__header">
 								<div class="licenser-card__title-group">
 									<h2><?php esc_html_e( 'Release History', 'licenser' ); ?></h2>
-									<p class="licenser-card__subtitle"><?php esc_html_e( 'Manage versioned ZIP packages and changelogs — the newest release is served as Stable', 'licenser' ); ?></p>
+									<p class="licenser-card__subtitle"><?php esc_html_e( 'Manage Stable, Beta, and RC release packages — customers receive Stable by default unless opted into Beta updates', 'licenser' ); ?></p>
 								</div>
 								<button class="licenser-btn licenser-btn--secondary licenser-btn--sm licenser-add-release-btn" type="button">
 									<span class="dashicons dashicons-upload"></span>
@@ -261,17 +272,40 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 								<div id="licenser-releases-list" class="licenser-item-list">
 									<?php
 									foreach ( $licenser_releases as $licenser_rel_idx => $licenser_rel ) :
-										$licenser_rel_is_stable = ( 0 === $licenser_rel_idx );
-										$licenser_rel_ts        = ! empty( $licenser_rel->release_date ) ? strtotime( (string) $licenser_rel->release_date ) : false;
-										$licenser_rel_date_fmt  = $licenser_rel_ts ? licenser_date( 'M d, Y', $licenser_rel_ts ) : '';
-										$licenser_rel_date_iso  = $licenser_rel_ts ? licenser_date( 'Y-m-d', $licenser_rel_ts ) : '';
+										$licenser_rel_id        = absint( $licenser_rel->id );
+										$licenser_rel_channel   = ProductRelease::normalize_channel( isset( $licenser_rel->channel ) ? $licenser_rel->channel : 'stable' );
+										$licenser_rel_is_stable = ( $licenser_stable_release_id > 0 && $licenser_rel_id === $licenser_stable_release_id );
+										$licenser_rel_is_pre    = ( $licenser_prerelease_id > 0 && $licenser_rel_id === $licenser_prerelease_id );
+										$licenser_rel_is_open   = ( 0 === $licenser_rel_idx );
+										if ( $licenser_rel_is_stable ) {
+											$licenser_rel_badge_class = 'licenser-badge--active';
+											$licenser_rel_badge_label = __( 'Stable', 'licenser' );
+										} elseif ( $licenser_rel_is_pre && 'rc' === $licenser_rel_channel ) {
+											$licenser_rel_badge_class = 'licenser-badge--accent';
+											$licenser_rel_badge_label = __( 'RC', 'licenser' );
+										} elseif ( $licenser_rel_is_pre ) {
+											$licenser_rel_badge_class = 'licenser-badge--warning';
+											$licenser_rel_badge_label = __( 'Beta', 'licenser' );
+										} elseif ( 'rc' === $licenser_rel_channel ) {
+											$licenser_rel_badge_class = 'licenser-badge--inactive';
+											$licenser_rel_badge_label = __( 'Previous RC', 'licenser' );
+										} elseif ( 'beta' === $licenser_rel_channel ) {
+											$licenser_rel_badge_class = 'licenser-badge--inactive';
+											$licenser_rel_badge_label = __( 'Previous Beta', 'licenser' );
+										} else {
+											$licenser_rel_badge_class = 'licenser-badge--inactive';
+											$licenser_rel_badge_label = __( 'Previous', 'licenser' );
+										}
+										$licenser_rel_ts       = ! empty( $licenser_rel->release_date ) ? strtotime( (string) $licenser_rel->release_date ) : false;
+										$licenser_rel_date_fmt = $licenser_rel_ts ? licenser_date( 'M d, Y', $licenser_rel_ts ) : '';
+										$licenser_rel_date_iso = $licenser_rel_ts ? licenser_date( 'Y-m-d', $licenser_rel_ts ) : '';
 										?>
-										<div class="licenser-item-card <?php echo $licenser_rel_is_stable ? 'is-open' : ''; ?>">
+										<div class="licenser-item-card <?php echo $licenser_rel_is_open ? 'is-open' : ''; ?>">
 											<div class="licenser-item-card__head">
 												<div class="licenser-item-card__head-main">
-													<span class="licenser-badge licenser-release-badge <?php echo esc_attr( $licenser_rel_is_stable ? 'licenser-badge--active' : 'licenser-badge--inactive' ); ?>">
+													<span class="licenser-badge licenser-release-badge <?php echo esc_attr( $licenser_rel_badge_class ); ?>">
 														<span class="licenser-badge__dot"></span>
-														<span class="licenser-release-badge-text"><?php echo $licenser_rel_is_stable ? esc_html__( 'Stable', 'licenser' ) : esc_html__( 'Previous', 'licenser' ); ?></span>
+														<span class="licenser-release-badge-text"><?php echo esc_html( $licenser_rel_badge_label ); ?></span>
 													</span>
 													<strong class="licenser-tabular">v<?php echo esc_html( (string) $licenser_rel->version ); ?></strong>
 													<?php if ( $licenser_rel_date_fmt ) : ?>
@@ -284,13 +318,13 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 													<?php endif; ?>
 												</div>
 												<div class="licenser-item-card__actions">
-													<button type="button" class="licenser-icon-btn licenser-edit-release-btn" data-id="<?php echo esc_attr( (string) absint( $licenser_rel->id ) ); ?>" data-version="<?php echo esc_attr( (string) $licenser_rel->version ); ?>" data-date="<?php echo esc_attr( $licenser_rel_date_iso ); ?>" data-filename="<?php echo esc_attr( (string) $licenser_rel->file_name ); ?>" data-url="<?php echo esc_attr( (string) $licenser_rel->download_link ); ?>" title="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>" aria-label="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>">
+													<button type="button" class="licenser-icon-btn licenser-edit-release-btn" data-id="<?php echo esc_attr( (string) $licenser_rel_id ); ?>" data-version="<?php echo esc_attr( (string) $licenser_rel->version ); ?>" data-channel="<?php echo esc_attr( $licenser_rel_channel ); ?>" data-date="<?php echo esc_attr( $licenser_rel_date_iso ); ?>" data-filename="<?php echo esc_attr( (string) $licenser_rel->file_name ); ?>" data-url="<?php echo esc_attr( (string) $licenser_rel->download_link ); ?>" title="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>" aria-label="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>">
 														<span class="dashicons dashicons-edit"></span>
 													</button>
-													<button type="button" class="licenser-icon-btn licenser-icon-btn--danger licenser-delete-release-btn" data-id="<?php echo esc_attr( (string) absint( $licenser_rel->id ) ); ?>" data-version="<?php echo esc_attr( (string) $licenser_rel->version ); ?>" title="<?php esc_attr_e( 'Delete Release', 'licenser' ); ?>" aria-label="<?php esc_attr_e( 'Delete Release', 'licenser' ); ?>">
+													<button type="button" class="licenser-icon-btn licenser-icon-btn--danger licenser-delete-release-btn" data-id="<?php echo esc_attr( (string) $licenser_rel_id ); ?>" data-version="<?php echo esc_attr( (string) $licenser_rel->version ); ?>" title="<?php esc_attr_e( 'Delete Release', 'licenser' ); ?>" aria-label="<?php esc_attr_e( 'Delete Release', 'licenser' ); ?>">
 														<span class="dashicons dashicons-trash"></span>
 													</button>
-													<button type="button" class="licenser-icon-btn licenser-item-toggle-btn" aria-expanded="<?php echo $licenser_rel_is_stable ? 'true' : 'false'; ?>" aria-label="<?php esc_attr_e( 'Toggle Release Details', 'licenser' ); ?>">
+													<button type="button" class="licenser-icon-btn licenser-item-toggle-btn" aria-expanded="<?php echo $licenser_rel_is_open ? 'true' : 'false'; ?>" aria-label="<?php esc_attr_e( 'Toggle Release Details', 'licenser' ); ?>">
 														<span class="dashicons dashicons-arrow-down-alt2 licenser-item-card__chevron"></span>
 													</button>
 												</div>
@@ -545,7 +579,7 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 				<span class="licenser-item-card__meta licenser-tabular">{{{data.date_formatted}}}</span>
 			</div>
 			<div class="licenser-item-card__actions">
-				<button type="button" class="licenser-icon-btn licenser-edit-release-btn" data-id="{{{data.id}}}" data-version="{{{data.version}}}" data-date="{{{data.release_date_iso}}}" data-filename="{{{data.file_name}}}" data-url="{{{data.download_link}}}" title="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>">
+				<button type="button" class="licenser-icon-btn licenser-edit-release-btn" data-id="{{{data.id}}}" data-version="{{{data.version}}}" data-channel="{{{data.channel}}}" data-date="{{{data.release_date_iso}}}" data-filename="{{{data.file_name}}}" data-url="{{{data.download_link}}}" title="<?php esc_attr_e( 'Edit Release', 'licenser' ); ?>">
 					<span class="dashicons dashicons-edit"></span>
 				</button>
 				<button type="button" class="licenser-icon-btn licenser-icon-btn--danger licenser-delete-release-btn" data-id="{{{data.id}}}" data-version="{{{data.version}}}" title="<?php esc_attr_e( 'Delete Release', 'licenser' ); ?>">
@@ -590,10 +624,18 @@ $licenser_stable_ver          = ! empty( $licenser_releases[0]->version ) ? (str
 			</button>
 		</div>
 		<input type="hidden" id="licenser-rel-id" value="{{{data.id}}}" />
-		<div class="licenser-form-grid licenser-form-grid--2">
+		<div class="licenser-form-grid licenser-form-grid--3">
 			<div class="licenser-field">
 				<label for="licenser-rel-version"><?php esc_html_e( 'Version', 'licenser' ); ?></label>
 				<input type="text" name="version" id="licenser-rel-version" placeholder="1.0.0" value="{{{data.version}}}" />
+			</div>
+			<div class="licenser-field">
+				<label for="licenser-rel-channel"><?php esc_html_e( 'Channel', 'licenser' ); ?></label>
+				<select name="channel" id="licenser-rel-channel">
+					<option value="stable"><?php esc_html_e( 'Stable', 'licenser' ); ?></option>
+					<option value="beta"><?php esc_html_e( 'Beta (Pre-release)', 'licenser' ); ?></option>
+					<option value="rc"><?php esc_html_e( 'Release Candidate (RC)', 'licenser' ); ?></option>
+				</select>
 			</div>
 			<div class="licenser-field">
 				<label for="licenser-rel-date"><?php esc_html_e( 'Release Date', 'licenser' ); ?></label>

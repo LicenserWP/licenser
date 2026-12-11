@@ -72,7 +72,11 @@ class License {
 		if ( 1 !== (int) $license->is_lifetime && ! empty( $license->end_date ) ) {
 			$end_date = strtotime( (string) $license->end_date );
 			if ( false !== $end_date && $end_date < time() ) {
-				return new WP_Error( 'expired_license', __( 'License is expired.', 'licenser' ) );
+				return new WP_Error(
+					'expired_license',
+					__( 'License is expired.', 'licenser' ),
+					[ 'license' => $license ]
+				);
 			}
 		}
 
@@ -152,10 +156,7 @@ class License {
 			 */
 			do_action( 'licenser_license_check_failed', $license, $args, 'check' );
 
-			return [
-				'success' => false,
-				'error'   => $license->get_error_message(),
-			];
+			return $this->format_public_error_response( $license, $args, 'check' );
 		}
 
 		/**
@@ -223,10 +224,7 @@ class License {
 			 */
 			do_action( 'licenser_license_check_failed', $license, $args, 'activate' );
 
-			return [
-				'success' => false,
-				'error'   => $license->get_error_message(),
-			];
+			return $this->format_public_error_response( $license, $args, 'activate' );
 		}
 
 		// Idempotent: skip DB write if this domain is already active on this license.
@@ -295,20 +293,85 @@ class License {
 			}
 		}
 
-		return apply_filters(
-			'licenser_refresh_license_public_response',
-			[
-				'success'          => true,
-				'status'           => (int) $license->status,
-				'remaining'        => $remaining,
-				'activation_count' => $domain_count,
-				'activation_limit' => $domain_limit,
-				'expiry_days'      => $expiry_days,
-				'expiry_date'      => $expiry_date,
-				'title'            => '',
-			],
-			$license
-		);
+		$payload = [
+			'success'          => true,
+			'status'           => (int) $license->status,
+			'remaining'        => $remaining,
+			'activation_count' => $domain_count,
+			'activation_limit' => $domain_limit,
+			'expiry_days'      => $expiry_days,
+			'expiry_date'      => $expiry_date,
+			'title'            => '',
+		];
+
+		if ( ! $is_lifetime ) {
+			$renewal_url = $this->resolve_renewal_url( $license );
+			if ( '' !== $renewal_url ) {
+				$payload['renewal_url'] = $renewal_url;
+			}
+		}
+
+		return apply_filters( 'licenser_refresh_license_public_response', $payload, $license );
+	}
+
+	/**
+	 * Build a public error payload, optionally attaching a validated renewal URL for expired keys.
+	 *
+	 * @param WP_Error $error  Validation error.
+	 * @param array    $args   Request arguments.
+	 * @param string   $action Action name (`check` or `activate`).
+	 * @return array
+	 */
+	protected function format_public_error_response( WP_Error $error, $args, $action ) {
+		$code     = sanitize_key( (string) $error->get_error_code() );
+		$response = [
+			'success'    => false,
+			'error'      => $error->get_error_message(),
+			'error_code' => $code,
+		];
+
+		if ( 'expired_license' === $code ) {
+			$data    = $error->get_error_data();
+			$license = ( is_array( $data ) && ! empty( $data['license'] ) && is_object( $data['license'] ) ) ? $data['license'] : null;
+			if ( $license ) {
+				$renewal_url = $this->resolve_renewal_url( $license );
+				if ( '' !== $renewal_url ) {
+					$response['renewal_url'] = $renewal_url;
+				}
+			}
+		}
+
+		/**
+		 * Filter the public license error response returned to SDK clients.
+		 *
+		 * @param array    $response Error response payload.
+		 * @param WP_Error $error    Validation error object.
+		 * @param array    $args     Request parameters.
+		 * @param string   $action   Action name (`check` or `activate`).
+		 */
+		return (array) apply_filters( 'licenser_public_license_error_response', $response, $error, $args, $action );
+	}
+
+	/**
+	 * Resolve an optional HTTP/HTTPS renewal URL for a non-lifetime license.
+	 *
+	 * @param object $license License record.
+	 * @return string
+	 */
+	protected function resolve_renewal_url( $license ) {
+		if ( ! is_object( $license ) || 1 === (int) ( $license->is_lifetime ?? 0 ) ) {
+			return '';
+		}
+
+		/**
+		 * Filter the direct renewal URL returned to SDK clients for a non-lifetime license.
+		 *
+		 * @param string $url     Default renewal URL (empty).
+		 * @param object $license License record.
+		 */
+		$url = esc_url_raw( (string) apply_filters( 'licenser_license_renewal_url', '', $license ), [ 'http', 'https' ] );
+
+		return ( '' !== $url && preg_match( '#^https?://#i', $url ) ) ? $url : '';
 	}
 
 	/**

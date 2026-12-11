@@ -151,6 +151,13 @@ class Products extends RestController {
 							'type'        => 'string',
 							'required'    => true,
 						],
+						'channel'       => [
+							'description' => __( 'Release channel (`stable`, `beta`, or `rc`).', 'licenser' ),
+							'type'        => 'string',
+							'required'    => false,
+							'default'     => 'stable',
+							'enum'        => ProductRelease::CHANNELS,
+						],
 					],
 				],
 			]
@@ -333,11 +340,13 @@ class Products extends RestController {
 			);
 		}
 
+		$channel    = ProductRelease::normalize_channel( $request->get_param( 'channel' ) );
 		$release_id = ProductRelease::instance()->create(
 			[
 				'id'            => absint( $request->get_param( 'id' ) ),
 				'product_id'    => $product_id,
 				'version'       => $version,
+				'channel'       => $channel,
 				'changelog'     => (string) $request->get_param( 'changelog' ),
 				'file_name'     => (string) $request->get_param( 'file_name' ),
 				'download_link' => $download_link,

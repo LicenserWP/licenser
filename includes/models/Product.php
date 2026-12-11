@@ -117,6 +117,7 @@ class Product {
 			$args,
 			[
 				'inc_stable_release' => true,
+				'inc_prerelease'     => false,
 				'inc_releases'       => false,
 				'inc_packages'       => true,
 				'columns'            => [],
@@ -169,6 +170,11 @@ class Product {
 			// Stable release.
 			if ( $args['inc_stable_release'] && isset( $product->id ) ) {
 				$product->stable_release = ProductRelease::instance()->get_stable( $product->id );
+			}
+
+			// Latest pre-release (Beta / RC) if newer than stable.
+			if ( $args['inc_prerelease'] && isset( $product->id ) ) {
+				$product->prerelease = ProductRelease::instance()->get_latest_prerelease( $product->id );
 			}
 
 			// Releases.
@@ -436,6 +442,7 @@ class Product {
 				'created_by'       => '',
 				'status'           => 'active',
 				'version'          => '',
+				'channel'          => 'stable',
 				'changelog'        => '',
 				'file_name'        => '',
 				'download_link'    => '',
@@ -525,6 +532,7 @@ class Product {
 				[
 					'product_id'    => $insert_id,
 					'version'       => $data['version'],
+					'channel'       => $data['channel'],
 					'changelog'     => $data['changelog'],
 					'file_name'     => $data['file_name'],
 					'download_link' => $data['download_link'],
