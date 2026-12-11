@@ -36,6 +36,11 @@ class Settings {
 			'wc_quantity_mode'                   => 'separate_keys',
 			'allow_customer_domain_deactivation' => 'on',
 			'auto_suspend_on_refund'             => 'on',
+			'rate_limit_enabled'                 => 'on',
+			'rate_limit_license_per_minute'      => 60,
+			'rate_limit_download_per_minute'     => 30,
+			'rate_limit_brute_force_max'         => 15,
+			'rate_limit_lockout_minutes'         => 15,
 			'integrations'                       => [
 				'woocommerce' => 'on',
 			],
@@ -109,6 +114,30 @@ class Settings {
 			$integrations = array_merge( $integrations, $this->sanitize_integrations( $data['integrations'] ) );
 		}
 
+		$rate_limit_enabled = array_key_exists( 'rate_limit_enabled', $data )
+			? ( 'on' === $data['rate_limit_enabled'] || true === $data['rate_limit_enabled'] || '1' === (string) $data['rate_limit_enabled'] ? 'on' : '' )
+			: ( isset( $existing['rate_limit_enabled'] ) ? (string) $existing['rate_limit_enabled'] : 'on' );
+
+		$rate_limit_license = array_key_exists( 'rate_limit_license_per_minute', $data )
+			? absint( $data['rate_limit_license_per_minute'] )
+			: ( isset( $existing['rate_limit_license_per_minute'] ) ? absint( $existing['rate_limit_license_per_minute'] ) : 60 );
+		$rate_limit_license = max( 5, min( 1000, $rate_limit_license ) );
+
+		$rate_limit_download = array_key_exists( 'rate_limit_download_per_minute', $data )
+			? absint( $data['rate_limit_download_per_minute'] )
+			: ( isset( $existing['rate_limit_download_per_minute'] ) ? absint( $existing['rate_limit_download_per_minute'] ) : 30 );
+		$rate_limit_download = max( 5, min( 1000, $rate_limit_download ) );
+
+		$rate_limit_brute = array_key_exists( 'rate_limit_brute_force_max', $data )
+			? absint( $data['rate_limit_brute_force_max'] )
+			: ( isset( $existing['rate_limit_brute_force_max'] ) ? absint( $existing['rate_limit_brute_force_max'] ) : 15 );
+		$rate_limit_brute = min( 500, $rate_limit_brute );
+
+		$rate_limit_lockout = array_key_exists( 'rate_limit_lockout_minutes', $data )
+			? absint( $data['rate_limit_lockout_minutes'] )
+			: ( isset( $existing['rate_limit_lockout_minutes'] ) ? absint( $existing['rate_limit_lockout_minutes'] ) : 15 );
+		$rate_limit_lockout = max( 1, min( 1440, $rate_limit_lockout ) );
+
 		$sanitized = [
 			'license_code_prefix'                => isset( $data['license_code_prefix'] ) ? sanitize_text_field( $data['license_code_prefix'] ) : '',
 			'license_generate_method'            => $method,
@@ -119,6 +148,11 @@ class Settings {
 			'wc_quantity_mode'                   => $qty_mode,
 			'allow_customer_domain_deactivation' => ( isset( $data['allow_customer_domain_deactivation'] ) && 'on' === $data['allow_customer_domain_deactivation'] ) ? 'on' : '',
 			'auto_suspend_on_refund'             => ( isset( $data['auto_suspend_on_refund'] ) && 'on' === $data['auto_suspend_on_refund'] ) ? 'on' : '',
+			'rate_limit_enabled'                 => $rate_limit_enabled,
+			'rate_limit_license_per_minute'      => $rate_limit_license,
+			'rate_limit_download_per_minute'     => $rate_limit_download,
+			'rate_limit_brute_force_max'         => $rate_limit_brute,
+			'rate_limit_lockout_minutes'         => $rate_limit_lockout,
 			'integrations'                       => $integrations,
 		];
 

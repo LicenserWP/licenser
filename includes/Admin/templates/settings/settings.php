@@ -21,6 +21,11 @@ $licenser_hide_ordermeta  = isset( $licenser_settings['hide_wclm_info_from_order
 $licenser_qty_mode        = isset( $licenser_settings['wc_quantity_mode'] ) ? (string) $licenser_settings['wc_quantity_mode'] : 'separate_keys';
 $licenser_self_deactivate = isset( $licenser_settings['allow_customer_domain_deactivation'] ) ? (string) $licenser_settings['allow_customer_domain_deactivation'] : 'on';
 $licenser_auto_suspend    = isset( $licenser_settings['auto_suspend_on_refund'] ) ? (string) $licenser_settings['auto_suspend_on_refund'] : 'on';
+$licenser_rl_enabled      = ! array_key_exists( 'rate_limit_enabled', $licenser_settings ) || 'on' === (string) $licenser_settings['rate_limit_enabled'] ? 'on' : '';
+$licenser_rl_license_rpm  = isset( $licenser_settings['rate_limit_license_per_minute'] ) ? absint( $licenser_settings['rate_limit_license_per_minute'] ) : 60;
+$licenser_rl_download_rpm = isset( $licenser_settings['rate_limit_download_per_minute'] ) ? absint( $licenser_settings['rate_limit_download_per_minute'] ) : 30;
+$licenser_rl_brute_max    = isset( $licenser_settings['rate_limit_brute_force_max'] ) ? absint( $licenser_settings['rate_limit_brute_force_max'] ) : 15;
+$licenser_rl_lockout_min  = isset( $licenser_settings['rate_limit_lockout_minutes'] ) ? absint( $licenser_settings['rate_limit_lockout_minutes'] ) : 15;
 
 $licenser_addons         = Addons::instance();
 $licenser_wc_enabled     = $licenser_addons->is_enabled( 'woocommerce' );
@@ -372,82 +377,155 @@ if ( $licenser_wc_enabled ) {
 					do_action( 'licenser_settings_woocommerce_after_card', $licenser_settings );
 					?>
 				</div>
-			</form>
 
-			<!-- Tab 3: Public API & Maintenance -->
-			<div id="licenser-tab-api" class="licenser-tab-panel <?php echo 'api' === $licenser_active_tab ? 'is-active' : ''; ?>" role="tabpanel" aria-labelledby="licenser-tab-btn-api">
-				<div class="licenser-card">
-					<div class="licenser-card__header">
-						<div class="licenser-card__title-group">
-							<h2><?php esc_html_e( 'Public API & Maintenance', 'licenser' ); ?></h2>
-							<p class="licenser-card__subtitle"><?php esc_html_e( 'REST endpoints for LicenserWP/client SDK and transient cache controls', 'licenser' ); ?></p>
+				<!-- Tab 3: Public API & Maintenance -->
+				<div id="licenser-tab-api" class="licenser-tab-panel <?php echo 'api' === $licenser_active_tab ? 'is-active' : ''; ?>" role="tabpanel" aria-labelledby="licenser-tab-btn-api">
+					<div class="licenser-card">
+						<div class="licenser-card__header">
+							<div class="licenser-card__title-group">
+								<h2><?php esc_html_e( 'Public API & Maintenance', 'licenser' ); ?></h2>
+								<p class="licenser-card__subtitle"><?php esc_html_e( 'REST endpoints for LicenserWP/client SDK and transient cache controls', 'licenser' ); ?></p>
+							</div>
+						</div>
+						<div class="licenser-card__body">
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<label for="licenser-settings-api-base"><?php esc_html_e( 'Public API Base URL', 'licenser' ); ?></label>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Base namespace serving product metadata, license verification, and ZIP downloads.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-field">
+									<div class="licenser-input-group">
+										<input type="text" id="licenser-settings-api-base" class="licenser-mono" value="<?php echo esc_attr( $licenser_public_api_url ); ?>" readonly />
+										<button type="button" class="licenser-btn licenser-btn--secondary licenser-copy-btn" data-licenser-copy-target="#licenser-settings-api-base">
+											<span class="dashicons dashicons-admin-page"></span>
+											<span class="licenser-copy-label"><?php esc_html_e( 'Copy', 'licenser' ); ?></span>
+										</button>
+									</div>
+								</div>
+							</div>
+
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<span class="licenser-setting-row__title"><?php esc_html_e( 'Public Routes', 'licenser' ); ?></span>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Active v1 routes compatible with LicenserWP/client v2.0.1.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-item-list">
+									<div class="licenser-meta-row">
+										<div class="licenser-meta-row__main">
+											<span class="licenser-badge licenser-badge--post">POST</span>
+											<code class="licenser-mono">/public/products/{uuid}</code>
+										</div>
+										<span class="licenser-addon-card__meta"><?php esc_html_e( 'Update check', 'licenser' ); ?></span>
+									</div>
+									<div class="licenser-meta-row">
+										<div class="licenser-meta-row__main">
+											<span class="licenser-badge licenser-badge--post">POST</span>
+											<code class="licenser-mono">/public/license/{uuid}/{check|activate|deactivate}</code>
+										</div>
+										<span class="licenser-addon-card__meta"><?php esc_html_e( 'License lifecycle', 'licenser' ); ?></span>
+									</div>
+									<div class="licenser-meta-row">
+										<div class="licenser-meta-row__main">
+											<span class="licenser-badge licenser-badge--accent licenser-mono">GET</span>
+											<code class="licenser-mono">/public/products/download/{uuid}?license_key=...</code>
+										</div>
+										<span class="licenser-addon-card__meta"><?php esc_html_e( 'Release ZIP', 'licenser' ); ?></span>
+									</div>
+								</div>
+							</div>
+
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<span class="licenser-setting-row__title"><?php esc_html_e( 'Product Cache', 'licenser' ); ?></span>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Product API responses are cached in WordPress transients for 1 hour and automatically flushed on product updates.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-inline-callout__actions">
+									<button type="button" class="licenser-btn licenser-btn--secondary licenser-clear-cache-btn">
+										<span class="dashicons dashicons-update"></span>
+										<?php esc_html_e( 'Clear Product Cache', 'licenser' ); ?>
+									</button>
+									<a href="<?php echo esc_url( admin_url( 'admin.php?page=licenser-sdk-generator&tab=diagnostics' ) ); ?>" class="licenser-btn licenser-btn--ghost">
+										<?php esc_html_e( 'Open API Tester', 'licenser' ); ?> &rarr;
+									</a>
+								</div>
+							</div>
 						</div>
 					</div>
-					<div class="licenser-card__body">
-						<div class="licenser-setting-row">
-							<div class="licenser-setting-row__info">
-								<label for="licenser-settings-api-base"><?php esc_html_e( 'Public API Base URL', 'licenser' ); ?></label>
-								<p class="licenser-setting-row__desc"><?php esc_html_e( 'Base namespace serving product metadata, license verification, and ZIP downloads.', 'licenser' ); ?></p>
+
+					<div class="licenser-card" id="licenser-section-rate-limiting">
+						<div class="licenser-card__header">
+							<div class="licenser-card__title-group">
+								<h2><?php esc_html_e( 'Rate Limiting & Brute-Force Protection', 'licenser' ); ?></h2>
+								<p class="licenser-card__subtitle"><?php esc_html_e( 'Protect public license and download routes against key enumeration and download abuse with HTTP 429 throttling', 'licenser' ); ?></p>
 							</div>
-							<div class="licenser-field">
-								<div class="licenser-input-group">
-									<input type="text" id="licenser-settings-api-base" class="licenser-mono" value="<?php echo esc_attr( $licenser_public_api_url ); ?>" readonly />
-									<button type="button" class="licenser-btn licenser-btn--secondary licenser-copy-btn" data-licenser-copy-target="#licenser-settings-api-base">
-										<span class="dashicons dashicons-admin-page"></span>
-										<span class="licenser-copy-label"><?php esc_html_e( 'Copy', 'licenser' ); ?></span>
-									</button>
+							<span class="licenser-badge <?php echo 'on' === $licenser_rl_enabled ? 'licenser-badge--active' : 'licenser-badge--inactive'; ?>">
+								<span class="licenser-badge__dot"></span>
+								<?php echo 'on' === $licenser_rl_enabled ? esc_html__( 'Protected', 'licenser' ) : esc_html__( 'Disabled', 'licenser' ); ?>
+							</span>
+						</div>
+						<div class="licenser-card__body">
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<span class="licenser-setting-row__title"><?php esc_html_e( 'Enable Public API Throttling', 'licenser' ); ?></span>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Enforces per-IP and per-key request budgets plus temporary lockouts after repeated invalid key attempts. Returns HTTP 429 with Retry-After headers.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-toggle-stack">
+									<div class="licenser-toggle-item">
+										<div class="licenser-toggle-item__text">
+											<strong><?php esc_html_e( 'Public API Rate Limiting & Brute-Force Lockout', 'licenser' ); ?></strong>
+											<span><?php esc_html_e( 'Applies to /public/license/{uuid}/{action} and /public/products/download/{uuid}.', 'licenser' ); ?></span>
+										</div>
+										<label class="licenser-switch">
+											<input name="rate_limit_enabled" id="rate_limit_enabled" type="checkbox" value="on" aria-label="<?php esc_attr_e( 'Enable Public API Rate Limiting', 'licenser' ); ?>" <?php checked( $licenser_rl_enabled, 'on' ); ?> />
+										</label>
+									</div>
+								</div>
+							</div>
+
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<span class="licenser-setting-row__title"><?php esc_html_e( 'Per-Minute Request Budgets', 'licenser' ); ?></span>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Maximum requests allowed per IP address each minute. Per-key budgets scale automatically from these thresholds.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-form-grid licenser-form-grid--2">
+									<div class="licenser-field">
+										<label for="rate_limit_license_per_minute"><?php esc_html_e( 'License API (req / min)', 'licenser' ); ?></label>
+										<input type="number" min="5" max="1000" name="rate_limit_license_per_minute" id="rate_limit_license_per_minute" value="<?php echo esc_attr( (string) $licenser_rl_license_rpm ); ?>" />
+									</div>
+									<div class="licenser-field">
+										<label for="rate_limit_download_per_minute"><?php esc_html_e( 'Download API (req / min)', 'licenser' ); ?></label>
+										<input type="number" min="5" max="1000" name="rate_limit_download_per_minute" id="rate_limit_download_per_minute" value="<?php echo esc_attr( (string) $licenser_rl_download_rpm ); ?>" />
+									</div>
+								</div>
+							</div>
+
+							<div class="licenser-setting-row">
+								<div class="licenser-setting-row__info">
+									<span class="licenser-setting-row__title"><?php esc_html_e( 'Brute-Force Lockout', 'licenser' ); ?></span>
+									<p class="licenser-setting-row__desc"><?php esc_html_e( 'Temporarily block an IP after consecutive invalid license key or unknown product UUID probes. Set Max Invalid Attempts to 0 to disable lockouts.', 'licenser' ); ?></p>
+								</div>
+								<div class="licenser-form-grid licenser-form-grid--2">
+									<div class="licenser-field">
+										<label for="rate_limit_brute_force_max"><?php esc_html_e( 'Max Invalid Attempts', 'licenser' ); ?></label>
+										<input type="number" min="0" max="500" name="rate_limit_brute_force_max" id="rate_limit_brute_force_max" value="<?php echo esc_attr( (string) $licenser_rl_brute_max ); ?>" />
+									</div>
+									<div class="licenser-field">
+										<label for="rate_limit_lockout_minutes"><?php esc_html_e( 'Lockout Duration (minutes)', 'licenser' ); ?></label>
+										<input type="number" min="1" max="1440" name="rate_limit_lockout_minutes" id="rate_limit_lockout_minutes" value="<?php echo esc_attr( (string) $licenser_rl_lockout_min ); ?>" />
+									</div>
 								</div>
 							</div>
 						</div>
-
-						<div class="licenser-setting-row">
-							<div class="licenser-setting-row__info">
-								<span class="licenser-setting-row__title"><?php esc_html_e( 'Public Routes', 'licenser' ); ?></span>
-								<p class="licenser-setting-row__desc"><?php esc_html_e( 'Active v1 routes compatible with LicenserWP/client v2.0.1.', 'licenser' ); ?></p>
-							</div>
-							<div class="licenser-item-list">
-								<div class="licenser-meta-row">
-									<div class="licenser-meta-row__main">
-										<span class="licenser-badge licenser-badge--post">POST</span>
-										<code class="licenser-mono">/public/products/{uuid}</code>
-									</div>
-									<span class="licenser-addon-card__meta"><?php esc_html_e( 'Update check', 'licenser' ); ?></span>
-								</div>
-								<div class="licenser-meta-row">
-									<div class="licenser-meta-row__main">
-										<span class="licenser-badge licenser-badge--post">POST</span>
-										<code class="licenser-mono">/public/license/{uuid}/{check|activate|deactivate}</code>
-									</div>
-									<span class="licenser-addon-card__meta"><?php esc_html_e( 'License lifecycle', 'licenser' ); ?></span>
-								</div>
-								<div class="licenser-meta-row">
-									<div class="licenser-meta-row__main">
-										<span class="licenser-badge licenser-badge--accent licenser-mono">GET</span>
-										<code class="licenser-mono">/public/products/download/{uuid}?license_key=...</code>
-									</div>
-									<span class="licenser-addon-card__meta"><?php esc_html_e( 'Release ZIP', 'licenser' ); ?></span>
-								</div>
-							</div>
-						</div>
-
-						<div class="licenser-setting-row">
-							<div class="licenser-setting-row__info">
-								<span class="licenser-setting-row__title"><?php esc_html_e( 'Product Cache', 'licenser' ); ?></span>
-								<p class="licenser-setting-row__desc"><?php esc_html_e( 'Product API responses are cached in WordPress transients for 1 hour and automatically flushed on product updates.', 'licenser' ); ?></p>
-							</div>
-							<div class="licenser-inline-callout__actions">
-								<button type="button" class="licenser-btn licenser-btn--secondary licenser-clear-cache-btn">
-									<span class="dashicons dashicons-update"></span>
-									<?php esc_html_e( 'Clear Product Cache', 'licenser' ); ?>
-								</button>
-								<a href="<?php echo esc_url( admin_url( 'admin.php?page=licenser-sdk-generator&tab=diagnostics' ) ); ?>" class="licenser-btn licenser-btn--ghost">
-									<?php esc_html_e( 'Open API Tester', 'licenser' ); ?> &rarr;
-								</a>
-							</div>
+						<div class="licenser-card__footer">
+							<span class="licenser-help"><?php esc_html_e( 'Blocked attempts fire licenser_public_rate_limited for audit logging and alerts.', 'licenser' ); ?></span>
+							<button type="submit" class="licenser-btn licenser-btn--primary">
+								<span class="licenser-inline-spinner" hidden></span>
+								<?php esc_html_e( 'Save Settings', 'licenser' ); ?>
+							</button>
 						</div>
 					</div>
 				</div>
-			</div>
+			</form>
 
 			<?php
 			/**

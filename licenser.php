@@ -95,6 +95,11 @@ final class Licenser {
 		// Addons.
 		Licenser\Controllers\Addons::instance();
 
+		// WP-CLI commands.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			Licenser\Cli\Command::register();
+		}
+
 		/**
 		 * Fires after Licenser core has initialized.
 		 *

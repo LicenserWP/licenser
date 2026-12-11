@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use Licenser\Controllers\License as License_Controller;
 use Licenser\Controllers\Product as Product_Controller;
+use Licenser\Controllers\RateLimiter;
 use Licenser\Controllers\RestController;
 use Licenser\Models\Product;
 use Licenser\Models\ProductRelease;
@@ -148,6 +149,19 @@ class Public_Apis extends RestController {
 		$uuid        = sanitize_text_field( (string) $request->get_param( 'uuid' ) );
 		$action      = sanitize_key( (string) $request->get_param( 'action' ) );
 		$license_key = sanitize_text_field( (string) $request->get_param( 'license_key' ) );
+		$calling_url = esc_url_raw( (string) $request->get_param( 'url' ) );
+
+		$rate_context = [
+			'action'       => $action,
+			'product_uuid' => $uuid,
+			'license_key'  => $license_key,
+			'url'          => $calling_url,
+		];
+		$rate_limiter = RateLimiter::instance();
+		$rate_result  = $rate_limiter->check( 'license', $rate_context );
+		if ( empty( $rate_result['allowed'] ) ) {
+			return $rate_limiter->build_rest_response( $rate_result, 'license' );
+		}
 
 		$product = Product::instance()->get(
 			$uuid,
@@ -161,20 +175,31 @@ class Public_Apis extends RestController {
 		);
 
 		if ( ! $product ) {
-			return rest_ensure_response(
-				[
-					'success' => false,
-					'error'   => __( 'Invalid Product ID.', 'licenser' ),
-				]
+			$rate_context['error_code'] = 'invalid_product_uuid';
+			$rate_limiter->record_failure( 'license', $rate_context );
+
+			return $rate_limiter->attach_headers(
+				rest_ensure_response(
+					[
+						'success' => false,
+						'error'   => __( 'Invalid Product ID.', 'licenser' ),
+					]
+				),
+				$rate_result
 			);
 		}
 
+		$rate_context['product_id'] = (int) $product->id;
+
 		if ( 'active' !== $product->status ) {
-			return rest_ensure_response(
-				[
-					'success' => false,
-					'error'   => __( 'Product is not active.', 'licenser' ),
-				]
+			return $rate_limiter->attach_headers(
+				rest_ensure_response(
+					[
+						'success' => false,
+						'error'   => __( 'Product is not active.', 'licenser' ),
+					]
+				),
+				$rate_result
 			);
 		}
 
@@ -213,13 +238,24 @@ class Public_Apis extends RestController {
 		}
 
 		if ( is_wp_error( $response ) ) {
+			$error_code = (string) $response->get_error_code();
+			if ( in_array( $error_code, [ 'invalid_license', 'invalid_product' ], true ) ) {
+				$rate_context['error_code'] = $error_code;
+				$rate_limiter->record_failure( 'license', $rate_context );
+			}
 			$response = [
 				'success' => false,
 				'error'   => $response->get_error_message(),
 			];
+		} elseif ( is_array( $response ) && empty( $response['success'] ) ) {
+			$error_code = isset( $response['error_code'] ) ? sanitize_key( (string) $response['error_code'] ) : '';
+			if ( in_array( $error_code, [ 'invalid_license', 'invalid_product', 'missing_license_key' ], true ) ) {
+				$rate_context['error_code'] = $error_code;
+				$rate_limiter->record_failure( 'license', $rate_context );
+			}
 		}
 
-		return rest_ensure_response( $response );
+		return $rate_limiter->attach_headers( rest_ensure_response( $response ), $rate_result );
 	}
 
 	/**
@@ -433,7 +469,22 @@ class Public_Apis extends RestController {
 		$version     = sanitize_text_field( (string) $request->get_param( 'version' ) );
 		$channel     = sanitize_key( (string) $request->get_param( 'channel' ) );
 
+		$rate_context = [
+			'action'       => 'download',
+			'product_uuid' => $uuid,
+			'license_key'  => $license_key,
+			'url'          => $refurl,
+		];
+		$rate_limiter = RateLimiter::instance();
+		$rate_result  = $rate_limiter->check( 'download', $rate_context );
+		if ( empty( $rate_result['allowed'] ) ) {
+			return $rate_limiter->build_rest_response( $rate_result, 'download' );
+		}
+
 		if ( empty( $license_key ) ) {
+			$rate_context['error_code'] = 'missing_license_key';
+			$rate_limiter->record_failure( 'download', $rate_context );
+
 			return new WP_Error(
 				'missing_license_key',
 				__( 'License key is required.', 'licenser' ),
@@ -452,6 +503,9 @@ class Public_Apis extends RestController {
 		);
 
 		if ( ! $product || 'active' !== (string) $product->status ) {
+			$rate_context['error_code'] = 'not_found';
+			$rate_limiter->record_failure( 'download', $rate_context );
+
 			return new WP_Error(
 				'not_found',
 				__( 'Invalid Product ID.', 'licenser' ),
@@ -459,7 +513,8 @@ class Public_Apis extends RestController {
 			);
 		}
 
-		return Product_Controller::instance()->download(
+		$rate_context['product_id'] = (int) $product->id;
+		$result                     = Product_Controller::instance()->download(
 			[
 				'product_id'  => (int) $product->id,
 				'license_key' => $license_key,
@@ -468,5 +523,12 @@ class Public_Apis extends RestController {
 				'ref_domain'  => $refurl,
 			]
 		);
+
+		if ( is_wp_error( $result ) && in_array( (string) $result->get_error_code(), [ 'invalid_license', 'invalid_product' ], true ) ) {
+			$rate_context['error_code'] = (string) $result->get_error_code();
+			$rate_limiter->record_failure( 'download', $rate_context );
+		}
+
+		return $result;
 	}
 }

@@ -3875,6 +3875,18 @@ body[class*="licenser"] #wpfooter {
 	overflow-wrap: anywhere;
 }
 
+.licenser-sdk-lang-bar {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.licenser-sdk-lang-pills {
+	flex-wrap: wrap;
+}
+
 @media (max-width: 600px) {
 	.licenser-sdk-studio .licenser-topbar {
 		flex-direction: column;

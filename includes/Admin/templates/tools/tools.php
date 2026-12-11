@@ -107,6 +107,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 						</div>
 
 						<div class="licenser-card__body licenser-studio-sections">
+							<input type="hidden" id="licenser-sdk-lang" value="php" />
 							<!-- Group 1: Product -->
 							<div class="licenser-studio-group">
 								<div class="licenser-field">
@@ -138,7 +139,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 							</div>
 
 							<!-- Group 2: Modules -->
-							<div class="licenser-studio-group">
+							<div class="licenser-studio-group licenser-sdk-wp-only">
 								<span class="licenser-studio-group__label"><?php esc_html_e( 'Modules', 'licenser' ); ?></span>
 								<div class="licenser-module-list">
 									<div class="licenser-module-row">
@@ -174,7 +175,7 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 							</div>
 
 							<!-- Group 3: License Screen Placement -->
-							<div class="licenser-studio-group licenser-sdk-licensing-options">
+							<div class="licenser-studio-group licenser-sdk-licensing-options licenser-sdk-wp-only">
 								<span class="licenser-studio-group__label"><?php esc_html_e( 'License Screen', 'licenser' ); ?></span>
 
 								<div class="licenser-field">
@@ -231,6 +232,21 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 										<input type="text" name="page_title" id="licenser_page_title" value="<?php echo esc_attr( $licenser_default_name ? $licenser_default_name . ' License' : __( 'License Activation', 'licenser' ) ); ?>" placeholder="<?php esc_attr_e( 'License Activation', 'licenser' ); ?>" />
 									</div>
 								</div>
+
+								<div class="licenser-field">
+									<label for="licenser_multisite_mode"><?php esc_html_e( 'WordPress Multisite', 'licenser' ); ?></label>
+									<select id="licenser_multisite_mode" name="multisite_mode">
+										<option value="auto" selected><?php esc_html_e( 'Auto-detect Network Activation (Recommended)', 'licenser' ); ?></option>
+										<option value="network"><?php esc_html_e( 'Force Network-Wide Admin', 'licenser' ); ?></option>
+										<option value="site"><?php esc_html_e( 'Per-Site Activation Only', 'licenser' ); ?></option>
+									</select>
+									<p class="licenser-help"><?php esc_html_e( 'When network-activated on Multisite, one license activates across all subsites via Network Admin.', 'licenser' ); ?></p>
+								</div>
+							</div>
+
+							<div class="licenser-studio-group licenser-sdk-api-only" hidden>
+								<span class="licenser-studio-group__label"><?php esc_html_e( 'Direct REST Integration', 'licenser' ); ?></span>
+								<p class="licenser-help"><?php esc_html_e( 'Works with any desktop, SaaS, CLI, or mobile app using standard JSON HTTP calls — no WordPress dependency required. Covers activate, check, deactivate, and authenticated release downloads.', 'licenser' ); ?></p>
 							</div>
 						</div>
 
@@ -243,10 +259,30 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 						</div>
 					</form>
 
-					<!-- Right Panel: Step 1 Install Bar + Step 2 Unified Dark Code Studio -->
+					<!-- Right Panel: Language Switcher + Step 1 Install Bar + Step 2 Unified Dark Code Studio -->
 					<div class="licenser-studio-workspace">
+						<div class="licenser-sdk-lang-bar">
+							<div class="licenser-pills licenser-sdk-lang-pills" role="tablist" aria-label="<?php esc_attr_e( 'SDK language snippets', 'licenser' ); ?>">
+								<button type="button" class="licenser-pill is-active" data-sdk-lang="php" role="tab" aria-selected="true">
+									<?php esc_html_e( 'WordPress PHP', 'licenser' ); ?>
+								</button>
+								<button type="button" class="licenser-pill" data-sdk-lang="node" role="tab" aria-selected="false">
+									<?php esc_html_e( 'Node.js / TS', 'licenser' ); ?>
+								</button>
+								<button type="button" class="licenser-pill" data-sdk-lang="python" role="tab" aria-selected="false">
+									<?php esc_html_e( 'Python', 'licenser' ); ?>
+								</button>
+								<button type="button" class="licenser-pill" data-sdk-lang="go" role="tab" aria-selected="false">
+									<?php esc_html_e( 'Go', 'licenser' ); ?>
+								</button>
+								<button type="button" class="licenser-pill" data-sdk-lang="curl" role="tab" aria-selected="false">
+									<?php esc_html_e( 'cURL', 'licenser' ); ?>
+								</button>
+							</div>
+						</div>
+
 						<!-- Step 1: Compact Terminal Install Bar -->
-						<div class="licenser-card licenser-install-card">
+						<div class="licenser-card licenser-install-card licenser-sdk-wp-only">
 							<div class="licenser-install-card__head">
 								<div class="licenser-step-heading">
 									<span class="licenser-step-num" aria-hidden="true">1</span>
@@ -283,13 +319,13 @@ if ( 'health' === $licenser_active_tab && current_user_can( 'manage_options' ) )
 							<div class="licenser-code-chrome">
 								<div class="licenser-code-chrome__left">
 									<span class="licenser-window-dots" aria-hidden="true"><span></span><span></span><span></span></span>
-									<span class="licenser-step-num licenser-step-num--dark" aria-hidden="true">2</span>
-									<span class="licenser-code-chrome__label"><?php esc_html_e( 'Paste into', 'licenser' ); ?></span>
+									<span class="licenser-step-num licenser-step-num--dark licenser-sdk-wp-only" aria-hidden="true">2</span>
+									<span class="licenser-code-chrome__label" id="licenser-sdk-chrome-label"><?php esc_html_e( 'Paste into', 'licenser' ); ?></span>
 									<span class="licenser-code-chrome__file" id="licenser-sdk-step-heading"><?php echo 'theme' === $licenser_default_type ? esc_html__( 'functions.php', 'licenser' ) : esc_html__( 'your-plugin.php', 'licenser' ); ?></span>
 								</div>
 								<button type="button" id="licenser-copy-sdk-btn" class="licenser-dark-btn licenser-copy-btn" data-licenser-copy="">
 									<span class="dashicons dashicons-admin-page" aria-hidden="true"></span>
-									<span class="licenser-copy-label"><?php esc_html_e( 'Copy PHP', 'licenser' ); ?></span>
+									<span class="licenser-copy-label" id="licenser-copy-sdk-label"><?php esc_html_e( 'Copy PHP', 'licenser' ); ?></span>
 								</button>
 							</div>
 

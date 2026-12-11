@@ -401,16 +401,18 @@ class License {
 		$license_key = sanitize_text_field( (string) $params['license_key'] );
 		if ( '' === $license_key ) {
 			return [
-				'success' => false,
-				'error'   => __( 'License key is required.', 'licenser' ),
+				'success'    => false,
+				'error'      => __( 'License key is required.', 'licenser' ),
+				'error_code' => 'missing_license_key',
 			];
 		}
 
 		$license = License_Model::instance()->get( $license_key, [ 'get_by' => 'key' ] );
 		if ( empty( $license ) ) {
 			return [
-				'success' => false,
-				'error'   => __( 'Invalid license key.', 'licenser' ),
+				'success'    => false,
+				'error'      => __( 'Invalid license key.', 'licenser' ),
+				'error_code' => 'invalid_license',
 			];
 		}
 
@@ -418,8 +420,9 @@ class License {
 			$matches_product = ( (int) $license->product_id === (int) $params['product_id'] );
 			if ( ! apply_filters( 'licenser_license_matches_product', $matches_product, $license, (int) $params['product_id'], $params ) ) {
 				return [
-					'success' => false,
-					'error'   => __( 'License key is not valid for this product.', 'licenser' ),
+					'success'    => false,
+					'error'      => __( 'License key is not valid for this product.', 'licenser' ),
+					'error_code' => 'invalid_product',
 				];
 			}
 		}

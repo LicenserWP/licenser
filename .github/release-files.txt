@@ -31,10 +31,12 @@ includes/Api/Licenses.php
 includes/Api/Products.php
 includes/Api/Public_Apis.php
 includes/Api/Settings.php
+includes/Cli/Command.php
 includes/Installer.php
 includes/controllers/Addons.php
 includes/controllers/License.php
 includes/controllers/Product.php
+includes/controllers/RateLimiter.php
 includes/controllers/RestController.php
 includes/functions.php
 includes/models/License.php

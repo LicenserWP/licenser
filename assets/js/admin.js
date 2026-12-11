@@ -1897,7 +1897,7 @@ jQuery(function ($) {
 		var jsonObject = formDataToJson(this);
 		$('#license_code_character_limit').prop('disabled', wasDisabled);
 
-		['hide_wclm_info_from_cart', 'hide_wclm_info_from_ordermeta', 'allow_customer_domain_deactivation', 'auto_suspend_on_refund'].forEach(
+		['hide_wclm_info_from_cart', 'hide_wclm_info_from_ordermeta', 'allow_customer_domain_deactivation', 'auto_suspend_on_refund', 'rate_limit_enabled'].forEach(
 			function (toggleKey) {
 				jsonObject[toggleKey] = $form.find('[name="' + toggleKey + '"]').is(':checked') ? 'on' : '';
 			}
@@ -2181,8 +2181,13 @@ jQuery(function ($) {
 		if (!$menuSelect.length) {
 			return;
 		}
+		var lang = $('#licenser-sdk-lang').val() || 'php';
+		var isPhp = lang === 'php';
 		var incLicensing = $('#inc-licensing').is(':checked');
-		$('.licenser-sdk-licensing-options').toggle(incLicensing);
+
+		$('.licenser-sdk-wp-only').prop('hidden', !isPhp);
+		$('.licenser-sdk-api-only').prop('hidden', isPhp);
+		$('.licenser-sdk-licensing-options').toggle(isPhp && incLicensing);
 
 		var mode = $menuSelect.val();
 		var $hint = $('#licenser-sdk-mode-hint');
@@ -2196,7 +2201,169 @@ jQuery(function ($) {
 		$hint.text(hints[mode] || '');
 		$('.licenser-sdk-parent-slug-field').toggle(mode === 'submenu');
 		$('.licenser-sdk-title-fields').toggle(mode !== 'section');
-		$('.licenser-sdk-inline-options').prop('hidden', mode !== 'section' || !incLicensing);
+		$('.licenser-sdk-inline-options').prop('hidden', !isPhp || mode !== 'section' || !incLicensing);
+	}
+
+	function escapeDoubleQuote(str) {
+		return String(str || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\r?\n/g, ' ');
+	}
+
+	function buildSdkLanguageSnippet(lang, apiUrl, uuid, productName) {
+		var base = String(apiUrl || '').replace(/\/+$/, '') + '/wp-json/licenser/v1/public';
+		var safeBase = escapeDoubleQuote(base);
+		var safeUuid = escapeDoubleQuote(uuid);
+		var safeName = escapeDoubleQuote(productName);
+
+		if (lang === 'node') {
+			return '// ' + safeName + ' — Licenser Public REST Client (Node.js 18+ / TypeScript)\n' +
+				'const LICENSER_API = "' + safeBase + '";\n' +
+				'const PRODUCT_UUID = "' + safeUuid + '";\n\n' +
+				'async function callLicenseApi(action, licenseKey, siteUrl) {\n' +
+				'  const response = await fetch(`${LICENSER_API}/license/${PRODUCT_UUID}/${action}`, {\n' +
+				'    method: "POST",\n' +
+				'    headers: { "Content-Type": "application/json", Accept: "application/json" },\n' +
+				'    body: JSON.stringify({\n' +
+				'      license_key: licenseKey,\n' +
+				'      url: siteUrl,\n' +
+				'      client: "2.0.1",\n' +
+				'    }),\n' +
+				'  });\n' +
+				'  const data = await response.json();\n' +
+				'  if (!response.ok || !data.success) {\n' +
+				'    throw new Error(data.error || `HTTP ${response.status}`);\n' +
+				'  }\n' +
+				'  return data;\n' +
+				'}\n\n' +
+				'export const activateLicense = (key, url) => callLicenseApi("activate", key, url);\n' +
+				'export const checkLicense = (key, url) => callLicenseApi("check", key, url);\n' +
+				'export const deactivateLicense = (key, url) => callLicenseApi("deactivate", key, url);\n\n' +
+				'export function getDownloadUrl(licenseKey, siteUrl = "") {\n' +
+				'  const params = new URLSearchParams({ license_key: licenseKey });\n' +
+				'  if (siteUrl) params.set("refurl", siteUrl);\n' +
+				'  return `${LICENSER_API}/products/download/${PRODUCT_UUID}?${params.toString()}`;\n' +
+				'}\n';
+		}
+
+		if (lang === 'python') {
+			return '# ' + safeName + ' — Licenser Public REST Client (Python 3 stdlib)\n' +
+				'import json\n' +
+				'import urllib.parse\n' +
+				'import urllib.request\n\n' +
+				'LICENSER_API = "' + safeBase + '"\n' +
+				'PRODUCT_UUID = "' + safeUuid + '"\n\n\n' +
+				'def call_license_api(action: str, license_key: str, site_url: str) -> dict:\n' +
+				'    endpoint = f"{LICENSER_API}/license/{PRODUCT_UUID}/{action}"\n' +
+				'    payload = json.dumps({\n' +
+				'        "license_key": license_key,\n' +
+				'        "url": site_url,\n' +
+				'        "client": "2.0.1",\n' +
+				'    }).encode("utf-8")\n' +
+				'    req = urllib.request.Request(\n' +
+				'        endpoint,\n' +
+				'        data=payload,\n' +
+				'        headers={"Content-Type": "application/json", "Accept": "application/json"},\n' +
+				'        method="POST",\n' +
+				'    )\n' +
+				'    with urllib.request.urlopen(req, timeout=15) as resp:\n' +
+				'        data = json.loads(resp.read().decode("utf-8"))\n' +
+				'    if not data.get("success"):\n' +
+				'        raise RuntimeError(data.get("error", "License request failed"))\n' +
+				'    return data\n\n\n' +
+				'def activate_license(license_key: str, site_url: str) -> dict:\n' +
+				'    return call_license_api("activate", license_key, site_url)\n\n\n' +
+				'def check_license(license_key: str, site_url: str) -> dict:\n' +
+				'    return call_license_api("check", license_key, site_url)\n\n\n' +
+				'def deactivate_license(license_key: str, site_url: str) -> dict:\n' +
+				'    return call_license_api("deactivate", license_key, site_url)\n\n\n' +
+				'def download_url(license_key: str, site_url: str = "") -> str:\n' +
+				'    query = {"license_key": license_key}\n' +
+				'    if site_url:\n' +
+				'        query["refurl"] = site_url\n' +
+				'    return f"{LICENSER_API}/products/download/{PRODUCT_UUID}?{urllib.parse.urlencode(query)}"\n';
+		}
+
+		if (lang === 'go') {
+			return '// ' + safeName + ' — Licenser Public REST Client (Go net/http)\n' +
+				'package licenser\n\n' +
+				'import (\n' +
+				'\t"bytes"\n' +
+				'\t"encoding/json"\n' +
+				'\t"fmt"\n' +
+				'\t"net/http"\n' +
+				'\t"net/url"\n' +
+				'\t"time"\n' +
+				')\n\n' +
+				'const (\n' +
+				'\tLicenserAPI = "' + safeBase + '"\n' +
+				'\tProductUUID = "' + safeUuid + '"\n' +
+				')\n\n' +
+				'type LicenseResponse struct {\n' +
+				'\tSuccess         bool   `json:"success"`\n' +
+				'\tError           string `json:"error,omitempty"`\n' +
+				'\tRemaining       int    `json:"remaining,omitempty"`\n' +
+				'\tActivationLimit int    `json:"activation_limit,omitempty"`\n' +
+				'}\n\n' +
+				'func CallLicenseAPI(action, licenseKey, siteURL string) (*LicenseResponse, error) {\n' +
+				'\tbody, err := json.Marshal(map[string]string{\n' +
+				'\t\t"license_key": licenseKey,\n' +
+				'\t\t"url":         siteURL,\n' +
+				'\t\t"client":      "2.0.1",\n' +
+				'\t})\n' +
+				'\tif err != nil {\n' +
+				'\t\treturn nil, err\n' +
+				'\t}\n\n' +
+				'\tendpoint := fmt.Sprintf("%s/license/%s/%s", LicenserAPI, ProductUUID, action)\n' +
+				'\treq, err := http.NewRequest(http.MethodPost, endpoint, bytes.NewReader(body))\n' +
+				'\tif err != nil {\n' +
+				'\t\treturn nil, err\n' +
+				'\t}\n' +
+				'\treq.Header.Set("Content-Type", "application/json")\n' +
+				'\treq.Header.Set("Accept", "application/json")\n\n' +
+				'\tclient := &http.Client{Timeout: 15 * time.Second}\n' +
+				'\tresp, err := client.Do(req)\n' +
+				'\tif err != nil {\n' +
+				'\t\treturn nil, err\n' +
+				'\t}\n' +
+				'\tdefer resp.Body.Close()\n\n' +
+				'\tvar parsed LicenseResponse\n' +
+				'\tif err := json.NewDecoder(resp.Body).Decode(&parsed); err != nil {\n' +
+				'\t\treturn nil, err\n' +
+				'\t}\n' +
+				'\tif resp.StatusCode >= 400 || !parsed.Success {\n' +
+				'\t\treturn &parsed, fmt.Errorf("licenser error: %s", parsed.Error)\n' +
+				'\t}\n' +
+				'\treturn &parsed, nil\n' +
+				'}\n\n' +
+				'func DownloadURL(licenseKey, siteURL string) string {\n' +
+				'\tq := url.Values{}\n' +
+				'\tq.Set("license_key", licenseKey)\n' +
+				'\tif siteURL != "" {\n' +
+				'\t\tq.Set("refurl", siteURL)\n' +
+				'\t}\n' +
+				'\treturn fmt.Sprintf("%s/products/download/%s?%s", LicenserAPI, ProductUUID, q.Encode())\n' +
+				'}\n';
+		}
+
+		// cURL
+		return '# ' + safeName + ' — Licenser Public REST API (cURL)\n' +
+			'LICENSER_API="' + safeBase + '"\n' +
+			'PRODUCT_UUID="' + safeUuid + '"\n' +
+			'LICENSE_KEY="YOUR-LICENSE-KEY"\n' +
+			'SITE_URL="https://app.example.com"\n\n' +
+			'# 1. Activate a license\n' +
+			'curl -sS -X POST "${LICENSER_API}/license/${PRODUCT_UUID}/activate" \\\n' +
+			'  -H "Content-Type: application/json" \\\n' +
+			'  -d "{\\"license_key\\":\\"${LICENSE_KEY}\\",\\"url\\":\\"${SITE_URL}\\",\\"client\\":\\"2.0.1\\"}"\n\n' +
+			'# 2. Validate / check license status\n' +
+			'curl -sS -X POST "${LICENSER_API}/license/${PRODUCT_UUID}/check" \\\n' +
+			'  -H "Content-Type: application/json" \\\n' +
+			'  -d "{\\"license_key\\":\\"${LICENSE_KEY}\\",\\"url\\":\\"${SITE_URL}\\",\\"client\\":\\"2.0.1\\"}"\n\n' +
+			'# 3. Deactivate a license slot\n' +
+			'curl -sS -X POST "${LICENSER_API}/license/${PRODUCT_UUID}/deactivate" \\\n' +
+			'  -H "Content-Type: application/json" \\\n' +
+			'  -d "{\\"license_key\\":\\"${LICENSE_KEY}\\",\\"url\\":\\"${SITE_URL}\\",\\"client\\":\\"2.0.1\\"}"\n\n' +
+			'# 4. Download latest release ZIP\n' +
+			'curl -fL -o release.zip "${LICENSER_API}/products/download/${PRODUCT_UUID}?license_key=${LICENSE_KEY}&refurl=${SITE_URL}"\n';
 	}
 
 	function renderSdkCode() {
@@ -2205,6 +2372,7 @@ jQuery(function ($) {
 			return;
 		}
 
+		var lang = $('#licenser-sdk-lang').val() || 'php';
 		var productType = $('#sdk-generator-form #product_type').val() || 'plugin';
 		var $selectedOpt = $('#select_product option:selected');
 		var productId = $('#select_product').val() || '';
@@ -2215,18 +2383,50 @@ jQuery(function ($) {
 		var parentSlug = $('#licenser_parent_menu_slug').val() || 'options-general.php';
 		var pageTitle = $('#licenser_page_title').val() || productName + ' License Activation';
 		var menuTitle = $('#licenser_menu_title').val() || productName + ' License';
+		var multisiteMode = $('#licenser_multisite_mode').val() || 'auto';
 		var apiUrl = cfg.sdk_api_url || window.location.origin;
 		var incLicensing = $('#inc-licensing').is(':checked');
 		var incUpdater = $('#inc-updater').is(':checked');
 		var incInsights = $('#inc-insights').is(':checked');
 
 		var displayUuid = productId || 'YOUR-PRODUCT-UUID-HERE';
-		var stepHeading =
-			productType === 'theme'
-				? msg('sdk_step_theme', 'functions.php')
-				: msg('sdk_step_plugin', 'your-plugin.php');
+		var langMeta = {
+			php: {
+				label: msg('sdk_chrome_paste', 'Paste into'),
+				file: productType === 'theme' ? msg('sdk_step_theme', 'functions.php') : msg('sdk_step_plugin', 'your-plugin.php'),
+				copy: msg('sdk_copy_php', 'Copy PHP'),
+				cmMode: 'application/x-httpd-php'
+			},
+			node: {
+				label: msg('sdk_chrome_snippet', 'Snippet'),
+				file: 'licenser-client.mjs',
+				copy: msg('sdk_copy_node', 'Copy Node.js'),
+				cmMode: 'text/javascript'
+			},
+			python: {
+				label: msg('sdk_chrome_snippet', 'Snippet'),
+				file: 'licenser_client.py',
+				copy: msg('sdk_copy_python', 'Copy Python'),
+				cmMode: 'text/plain'
+			},
+			go: {
+				label: msg('sdk_chrome_snippet', 'Snippet'),
+				file: 'licenser.go',
+				copy: msg('sdk_copy_go', 'Copy Go'),
+				cmMode: 'text/plain'
+			},
+			curl: {
+				label: msg('sdk_chrome_snippet', 'Snippet'),
+				file: 'licenser-api.sh',
+				copy: msg('sdk_copy_curl', 'Copy cURL'),
+				cmMode: 'text/plain'
+			}
+		};
+		var activeMeta = langMeta[lang] || langMeta.php;
 
-		$('#licenser-sdk-step-heading').text(stepHeading);
+		$('#licenser-sdk-chrome-label').text(activeMeta.label);
+		$('#licenser-sdk-step-heading').text(activeMeta.file);
+		$('#licenser-copy-sdk-label').text(activeMeta.copy);
 
 		var catalogSlug = ($selectedOpt.attr('data-product-slug') || productName).toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^[-_]+|[-_]+$/g, '') || 'my-product';
 		var suggestedScreen = (productType === 'theme' ? 'appearance_page_' : 'settings_page_') + catalogSlug;
@@ -2239,36 +2439,45 @@ jQuery(function ($) {
 		$screenInput.attr('placeholder', productId ? suggestedScreen : $screenInput.attr('data-empty-placeholder'));
 		var screenId = String($screenInput.val() || '').trim() || suggestedScreen;
 		var clientFunction = productSlug + '_licenser_client';
-		var output = String.fromCharCode(60) + "?php\nif ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n\n" +
-			'/**\n * Return and initialize this product\'s cached Licenser client.\n *\n * @return \\Licenser\\Sdk\\V2_0_1\\Client\n */\n' +
-			'function ' + clientFunction + '() {\n\tstatic $client = null;\n\n' +
-			'\tif ( null !== $client ) {\n\t\treturn $client;\n\t}\n\n' +
-			"\tif ( ! class_exists( 'Licenser\\\\Sdk\\\\V2_0_1\\\\Client', false ) ) {\n" +
-			"\t\trequire_once __DIR__ . '/licenser/src/Client.php';\n\t}\n\n" +
-			'\t$client = new Licenser\\Sdk\\V2_0_1\\Client(\n' +
-			"\t\t'" + escapeSingleQuote(displayUuid) + "',\n" +
-			"\t\t'" + escapeSingleQuote(productName) + "',\n" +
-			'\t\t__FILE__,\n' +
-			"\t\t'" + escapeSingleQuote(apiUrl) + "'\n\t);\n\n" +
-			'\t$client->init(\n\t\t[\n';
-		if (incLicensing) {
-			output += "\t\t\t'license'  => [\n\t\t\t\t'type'" + (menuType === 'section' ? '    ' : '        ') + "=> '" + escapeSingleQuote(menuType) + "',\n";
-			if (menuType === 'section') {
-				output += "\t\t\t\t'screens' => [ '" + escapeSingleQuote(screenId.trim()) + "' ],\n";
+
+		var output = '';
+		if (lang === 'php') {
+			output = String.fromCharCode(60) + "?php\nif ( ! defined( 'ABSPATH' ) ) {\n\texit;\n}\n\n" +
+				'/**\n * Return and initialize this product\'s cached Licenser client.\n *\n * @return \\Licenser\\Sdk\\V2_0_1\\Client\n */\n' +
+				'function ' + clientFunction + '() {\n\tstatic $client = null;\n\n' +
+				'\tif ( null !== $client ) {\n\t\treturn $client;\n\t}\n\n' +
+				"\tif ( ! class_exists( 'Licenser\\\\Sdk\\\\V2_0_1\\\\Client', false ) ) {\n" +
+				"\t\trequire_once __DIR__ . '/licenser/src/Client.php';\n\t}\n\n" +
+				'\t$client = new Licenser\\Sdk\\V2_0_1\\Client(\n' +
+				"\t\t'" + escapeSingleQuote(displayUuid) + "',\n" +
+				"\t\t'" + escapeSingleQuote(productName) + "',\n" +
+				'\t\t__FILE__,\n' +
+				"\t\t'" + escapeSingleQuote(apiUrl) + "'\n\t);\n\n" +
+				'\t$client->init(\n\t\t[\n';
+			if (incLicensing) {
+				output += "\t\t\t'license'  => [\n\t\t\t\t'type'" + (menuType === 'section' ? '    ' : '        ') + "=> '" + escapeSingleQuote(menuType) + "',\n";
+				if (menuType === 'section') {
+					output += "\t\t\t\t'screens' => [ '" + escapeSingleQuote(screenId.trim()) + "' ],\n";
+				} else {
+					output += "\t\t\t\t'menu_title'  => '" + escapeSingleQuote(menuTitle) + "',\n" +
+						"\t\t\t\t'page_title'  => '" + escapeSingleQuote(pageTitle) + "',\n" +
+						"\t\t\t\t'menu_slug'   => '" + escapeSingleQuote(productSlug) + "_settings',\n";
+					output += "\t\t\t\t'parent_slug' => '" + escapeSingleQuote(menuType === 'submenu' ? parentSlug : 'options-general.php') + "',\n";
+				}
+				output += '\t\t\t],\n';
 			} else {
-				output += "\t\t\t\t'menu_title'  => '" + escapeSingleQuote(menuTitle) + "',\n" +
-					"\t\t\t\t'page_title'  => '" + escapeSingleQuote(pageTitle) + "',\n" +
-					"\t\t\t\t'menu_slug'   => '" + escapeSingleQuote(productSlug) + "_settings',\n";
-				output += "\t\t\t\t'parent_slug' => '" + escapeSingleQuote(menuType === 'submenu' ? parentSlug : 'options-general.php') + "',\n";
+				output += "\t\t\t'license'  => false,\n";
 			}
-			output += '\t\t\t],\n';
+			if (multisiteMode === 'network' || multisiteMode === 'site') {
+				output += "\t\t\t'network'  => " + (multisiteMode === 'network' ? 'true' : 'false') + ",\n";
+			}
+			output += "\t\t\t'updater'  => " + (incUpdater ? 'true' : 'false') + ",\n" +
+				"\t\t\t'insights' => " + (incInsights ? 'true' : 'false') + ",\n" +
+				'\t\t]\n\t);\n\n\treturn $client;\n}\n\n' +
+				'// Call from the main file so the SDK can register lifecycle hooks early.\n' + clientFunction + '();\n';
 		} else {
-			output += "\t\t\t'license'  => false,\n";
+			output = buildSdkLanguageSnippet(lang, apiUrl, displayUuid, productName);
 		}
-		output += "\t\t\t'updater'  => " + (incUpdater ? 'true' : 'false') + ",\n" +
-			"\t\t\t'insights' => " + (incInsights ? 'true' : 'false') + ",\n" +
-			'\t\t]\n\t);\n\n\treturn $client;\n}\n\n' +
-			'// Call from the main file so the SDK can register lifecycle hooks early.\n' + clientFunction + '();\n';
 
 		var renderCode = String.fromCharCode(60) + '?php ' + clientFunction + '()->license()->license_fields(); ?>';
 		var actionCode = String.fromCharCode(60) + "?php do_action( 'licenser_activation_fields-" + escapeSingleQuote(displayUuid) + "' ); ?>";
@@ -2283,6 +2492,9 @@ jQuery(function ($) {
 		$textarea.val(output);
 
 		if (sdkCodeMirror && sdkCodeMirror.codemirror) {
+			if (sdkCodeMirror.codemirror.setOption) {
+				sdkCodeMirror.codemirror.setOption('mode', activeMeta.cmMode);
+			}
 			sdkCodeMirror.codemirror.setValue(output);
 		} else if (typeof wp !== 'undefined' && wp.codeEditor && typeof licenser_cm !== 'undefined') {
 			sdkCodeMirror = wp.codeEditor.initialize($textarea[0], licenser_cm);
@@ -2319,9 +2531,39 @@ jQuery(function ($) {
 		renderSdkCode();
 	});
 
-	$(document).on('change input', '#sdk-generator-form #licenser_menu_select, #licenser_parent_menu_slug, #licenser_inline_screen, #licenser_page_title, #licenser_menu_title, #inc-licensing, #inc-updater, #inc-insights', function () {
+	$(document).on('change input', '#sdk-generator-form #licenser_menu_select, #licenser_parent_menu_slug, #licenser_inline_screen, #licenser_page_title, #licenser_menu_title, #licenser_multisite_mode, #inc-licensing, #inc-updater, #inc-insights', function () {
 		updateSdkModeVisibility();
 		renderSdkCode();
+	});
+
+	$(document).on('click', '.licenser-sdk-lang-pills [data-sdk-lang]', function () {
+		var $btn = $(this);
+		var lang = $btn.attr('data-sdk-lang') || 'php';
+		$('#licenser-sdk-lang').val(lang);
+		$('.licenser-sdk-lang-pills [data-sdk-lang]')
+			.removeClass('is-active')
+			.attr('aria-selected', 'false');
+		$btn.addClass('is-active').attr('aria-selected', 'true');
+		updateSdkModeVisibility();
+		renderSdkCode();
+	});
+
+	$(document).on('keydown', '.licenser-sdk-lang-pills [data-sdk-lang]', function (e) {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') {
+			return;
+		}
+		var $tabs = $('.licenser-sdk-lang-pills [data-sdk-lang]');
+		var idx = $tabs.index(this);
+		if (idx < 0) {
+			return;
+		}
+		e.preventDefault();
+		var nextIdx = idx;
+		if (e.key === 'ArrowRight') nextIdx = (idx + 1) % $tabs.length;
+		else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + $tabs.length) % $tabs.length;
+		else if (e.key === 'Home') nextIdx = 0;
+		else if (e.key === 'End') nextIdx = $tabs.length - 1;
+		$tabs.eq(nextIdx).trigger('focus').trigger('click');
 	});
 
 	$(document).on('submit', '#sdk-generator-form', function (e) {
