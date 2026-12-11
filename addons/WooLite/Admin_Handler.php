@@ -41,7 +41,7 @@ class Admin_Handler {
 		}
 
 		$is_product_screen = in_array( $hook, [ 'post.php', 'post-new.php' ], true ) && 'product' === $screen->post_type;
-		$is_order_screen   = in_array( $screen->id, [ 'shop_order', 'woocommerce_page_wc-orders' ], true );
+		$is_order_screen   = in_array( $screen->id, [ 'shop_order', 'shop_subscription', 'woocommerce_page_wc-orders', 'woocommerce_page_wc-orders--shop_subscription' ], true );
 
 		if ( ! $is_product_screen && ! $is_order_screen ) {
 			return;
@@ -86,12 +86,14 @@ class Admin_Handler {
 	 * @return void
 	 */
 	public function register_order_meta_box() {
-		$screens = [ 'shop_order' ];
+		$screens = [ 'shop_order', 'shop_subscription' ];
 
 		if ( function_exists( 'wc_get_page_screen_id' ) ) {
-			$hpos_screen = wc_get_page_screen_id( 'shop-order' );
-			if ( $hpos_screen && ! in_array( $hpos_screen, $screens, true ) ) {
-				$screens[] = $hpos_screen;
+			foreach ( [ 'shop-order', 'shop_subscription' ] as $wc_screen_key ) {
+				$hpos_screen = wc_get_page_screen_id( $wc_screen_key );
+				if ( $hpos_screen && ! in_array( $hpos_screen, $screens, true ) ) {
+					$screens[] = $hpos_screen;
+				}
 			}
 		}
 
@@ -125,15 +127,42 @@ class Admin_Handler {
 
 		$order_id      = $order->get_id();
 		$license_model = License::instance();
+		$is_sub        = function_exists( 'wcs_is_subscription' ) && wcs_is_subscription( $order );
+		$source_id     = ( $is_sub && method_exists( $order, 'get_parent_id' ) && absint( $order->get_parent_id() ) > 0 )
+			? absint( $order->get_parent_id() )
+			: $order_id;
 		$licenses      = $license_model->get_all(
 			[
 				'number'    => -1,
 				'source'    => [ 'wc', 'woocommerce' ],
-				'source_id' => $order_id,
+				'source_id' => $source_id,
 				'orderby'   => 'id',
 				'order'     => 'ASC',
 			]
 		);
+		$licenses      = is_array( $licenses ) ? $licenses : [];
+
+		// Also include any licenses explicitly linked to this subscription via Pro meta.
+		if ( $is_sub && method_exists( $order, 'get_meta' ) ) {
+			$stored_ids = $order->get_meta( '_licenser_pro_license_ids', true );
+			if ( is_array( $stored_ids ) && ! empty( $stored_ids ) ) {
+				$by_id = [];
+				foreach ( $licenses as $lic ) {
+					if ( is_object( $lic ) && ! empty( $lic->id ) ) {
+						$by_id[ absint( $lic->id ) ] = $lic;
+					}
+				}
+				foreach ( array_filter( array_map( 'absint', $stored_ids ) ) as $extra_id ) {
+					if ( ! isset( $by_id[ $extra_id ] ) ) {
+						$extra_lic = $license_model->get( $extra_id );
+						if ( is_object( $extra_lic ) && ! empty( $extra_lic->id ) ) {
+							$by_id[ $extra_id ] = $extra_lic;
+						}
+					}
+				}
+				$licenses = array_values( $by_id );
+			}
+		}
 
 		echo '<div class="licenser-order-metabox">';
 
@@ -214,7 +243,7 @@ class Admin_Handler {
 		$tabs['licenser'] = [
 			'label'    => __( 'Licenser', 'licenser' ),
 			'target'   => 'licenser_product_data',
-			'class'    => [ 'show_if_simple' ],
+			'class'    => [ 'show_if_simple', 'show_if_subscription' ],
 			'priority' => 21,
 		];
 
