@@ -1,11 +1,10 @@
-name: Deploy to WordPress.org Repository
+name: Validate & Deploy to WordPress.org
 
 on:
-  release:
-    types: [published]
-  pull_request:
   push:
     branches: [main, dev]
+    tags: ['v*']
+  pull_request:
   workflow_dispatch:
     inputs:
       assets_only:
@@ -18,40 +17,65 @@ permissions:
   contents: read
 
 concurrency:
-  group: wordpress-org-release
+  group: wordpress-org-release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
-    if: github.event_name != 'release' || !github.event.release.prerelease
+  validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: write
+    timeout-minutes: 20
     env:
       WPORG_PLUGIN_SLUG: ${{ vars.WPORG_PLUGIN_SLUG || 'licenser' }}
-      RELEASE_DIR: /tmp/licenser-release-${{ github.run_id }}-${{ github.run_attempt }}
-      RELEASE_TAG: ${{ github.event.release.tag_name }}
-      ASSETS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.assets_only == true && 'true' || 'false' }}
+      RELEASE_DIR: /tmp/licenser-validate-${{ github.run_id }}-${{ github.run_attempt }}
+      IS_TAG_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+      RELEASE_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
     steps:
-      - name: Check out exact release tag (or validation commit)
+      - name: Check out commit or release tag
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event_name == 'release' && format('refs/tags/{0}', github.event.release.tag_name) || github.sha }}
+          ref: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+          coverage: none
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install WordPress Coding Standards
+        run: |
+          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --dev --no-interaction --prefer-dist squizlabs/php_codesniffer:^3.13 wp-coding-standards/wpcs:^3.2 dealerdirect/phpcodesniffer-composer-installer:^1.0
+          composer global config bin-dir --absolute >> "$GITHUB_PATH"
+
+      - name: Check WordPress Coding Standards
+        run: phpcs --parallel=1 --report=full
+
+      - name: Check PHP and JavaScript syntax
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -not -path './.git/*' -print0 | xargs -0 -n 1 php -l
+          node --check assets/js/admin.js
+          node --check addons/WooLite/assets/js/admin.js
+          node --check addons/WooLite/assets/js/scripts.js
 
       - name: Install SVN
         run: sudo apt-get update && sudo apt-get install -y subversion
 
-      - name: Test release failure boundaries
-        run: python3 -B -m unittest discover -s tests -p 'test_release.py' -v
+      - name: Run unit and release boundary tests
+        run: python3 -B -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Build the approved package and listing assets
         shell: bash
         run: |
           args=()
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          if [[ "$IS_TAG_RELEASE" == "true" ]]; then
             args+=(--tag "$RELEASE_TAG")
           fi
           python3 -B scripts/release.py build --output "$RELEASE_DIR" "${args[@]}"
@@ -68,32 +92,61 @@ jobs:
           sudo systemctl start mysql
           python3 -B scripts/smoke_test.py "$RELEASE_DIR/$WPORG_PLUGIN_SLUG.zip" "$RUNNER_TEMP/licenser-wp"
 
+  deploy:
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.assets_only == true)
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      WPORG_PLUGIN_SLUG: ${{ vars.WPORG_PLUGIN_SLUG || 'licenser' }}
+      RELEASE_DIR: /tmp/licenser-release-${{ github.run_id }}-${{ github.run_attempt }}
+      IS_TAG_RELEASE: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && 'true' || 'false' }}
+      RELEASE_TAG: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+      ASSETS_ONLY: ${{ github.event_name == 'workflow_dispatch' && inputs.assets_only == true && 'true' || 'false' }}
+    steps:
+      - name: Check out exact release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install SVN
+        run: sudo apt-get update && sudo apt-get install -y subversion
+
+      - name: Build release package for deployment
+        shell: bash
+        run: |
+          args=()
+          if [[ "$IS_TAG_RELEASE" == "true" ]]; then
+            args+=(--tag "$RELEASE_TAG")
+          fi
+          python3 -B scripts/release.py build --output "$RELEASE_DIR" "${args[@]}"
+
       - name: Stage and validate SVN without committing
         shell: bash
         run: |
           args=()
           if [[ "$ASSETS_ONLY" == "true" ]]; then
             args+=(--assets-only)
-          elif [[ "$GITHUB_EVENT_NAME" != release ]]; then
-            args+=(--check-existing --allow-missing-svn)
           fi
           python3 -B scripts/release.py stage --output "$RELEASE_DIR" "${args[@]}"
 
       - name: Commit validated trunk, tag, and listing assets to WordPress.org SVN
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.assets_only == true)
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
         shell: bash
         run: |
           args=()
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          if [[ "$IS_TAG_RELEASE" == "true" ]]; then
             args+=(--tag "$RELEASE_TAG")
           fi
           python3 -B scripts/release.py publish --output "$RELEASE_DIR" "${args[@]}"
 
       - name: Verify exported SVN, WordPress.org ZIP, assets and listing
-        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.assets_only == true)
         shell: bash
         run: |
           args=(--attempts 12)
@@ -103,10 +156,13 @@ jobs:
           python3 -B scripts/release.py verify --output "$RELEASE_DIR" "${args[@]}"
 
       - name: Attach the verified package to the GitHub release
-        if: github.event_name == 'release'
+        if: env.IS_TAG_RELEASE == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if ! gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --title "Licenser $RELEASE_TAG" --generate-notes
+          fi
           gh release upload "$RELEASE_TAG" "$RELEASE_DIR/$WPORG_PLUGIN_SLUG.zip" --repo "$GITHUB_REPOSITORY" --clobber
           gh release download "$RELEASE_TAG" --pattern "$WPORG_PLUGIN_SLUG.zip" --dir "$RELEASE_DIR/github-download" --repo "$GITHUB_REPOSITORY"
           cmp "$RELEASE_DIR/$WPORG_PLUGIN_SLUG.zip" "$RELEASE_DIR/github-download/$WPORG_PLUGIN_SLUG.zip"
