@@ -197,9 +197,14 @@ echo json_encode([
             'licenser license list', 'licenser license get', 'licenser license create',
             'licenser license extend', 'licenser license revoke', 'licenser license export',
             'licenser product list', 'licenser product release',
-            'licenser cache clear', 'licenser health', 'licenser health check',
+            'licenser cache clear', 'licenser health',
         ):
             self.assertIn(expected, data['registered'])
+        # Ensure no registered WP-CLI command is a prefix of another (WP-CLI rejects subcommands under leaf commands).
+        for cmd_name in data['registered']:
+            for other in data['registered']:
+                if cmd_name != other:
+                    self.assertFalse(other.startswith(cmd_name + ' '), f"'{cmd_name}' cannot have subcommand '{other}'")
         self.assertEqual(data['created_key'], 'CLI-KEY-101')
         self.assertEqual(data['domain_limit'], 5)
         self.assertEqual(data['meta']['customer_email'], 'dev@example.com')

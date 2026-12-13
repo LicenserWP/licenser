@@ -48,7 +48,6 @@ class Command {
 
 		WP_CLI::add_command( 'licenser cache clear', [ $instance, 'cache_clear' ] );
 		WP_CLI::add_command( 'licenser health', [ $instance, 'health_check' ] );
-		WP_CLI::add_command( 'licenser health check', [ $instance, 'health_check' ] );
 	}
 
 	/**
