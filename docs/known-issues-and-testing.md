@@ -1,6 +1,6 @@
 # Known Issues, Backlog & Testing Guide
 
-> **Last updated:** 2026-11-28 for the Free CSV Migration & Importer suite on `licenser` (`main` + uncommitted working tree). The 2026-11-26 verification records below are historical and do not establish live verification of the migration suite.
+> **Last updated:** 2026-12-14 — backlog refreshed (staging/local domain exemption UI is shipped in Licenser Pro) and [section 12](#12-release-channels-public-api-rate-limiting--wp-cli-2026-12) added for the post-`v1.0.9` Free work: release channels, public API rate limiting, WP-CLI commands, and the split validate/deploy CI. Sections 1–11 are historical records for their dates and do not establish live verification of later features.
 
 ---
 
@@ -37,9 +37,11 @@
 ## 2. Remaining Backlog
 
 1. **Client SDK Insights:** The optional Pro Insights module implements SDK receiver routes. Pro's own SDK client leaves collection disabled. The hardened SDK requires explicit consent, removes identity/IP/plugin-name collection and external IP lookup, and sends no opt-out telemetry. Older distributed SDK copies remain unchanged.
-2. **Local/Staging Domain Exemption UI:** Core already exposes the `licenser_should_enforce_domain_limit` filter; UI policy rules remain reserved for `licenser-pro`.
-3. **Automated PHPUnit Suite:** No PHPUnit suite is checked in yet (release boundary tests live in `tests/test_release.py`, import-controller PHP harness tests in `tests/test_import.py`, and WordPress activation smoke tests in `tests/smoke.php`); consider adding PHPUnit WP integration tests before major v2 expansion.
-4. **Migration live integration & visual QA:** The 2026-11-28 session could not access the LocalWP MySQL socket (`Operation not permitted`) or connect to the browser automation host. The new Migration screen and importer still need the local-only manual scenarios below. These environmental failures do not constitute a completed WordPress, Plugin Check, or visual verification.
+2. **Automated PHPUnit / WordPress integration suite:** No PHPUnit suite is checked in yet. Coverage today is isolated Python-driven PHP harnesses (`tests/test_import.py`, `test_patterns.py`, `test_release.py`, `test_release_channels.py`, `test_rate_limiter.py`, `test_cli.py`, `test_sdk_generator.py`) plus the WordPress activation smoke test (`tests/smoke.php`, run against a real WordPress install by `scripts/smoke_test.py` in CI). Add PHPUnit WP integration tests against a real MySQL service and a PHP 7.4–8.4 matrix before major v2 expansion; version-specific runtime bugs (such as the PHP ≤ 8.2 stat-cache issue later fixed in Pro) are only caught by the PHP version CI happens to run.
+3. **Live WordPress & visual QA (outstanding):** The 2026-11-28 session could not access the LocalWP MySQL socket (`Operation not permitted`) or connect to the browser automation host. The Migration screen and importer still need the local-only manual scenarios in section 4. Release channels, rate-limit lockouts, and WP-CLI commands (section 12) are likewise verified by isolated harnesses only and still need a pass on `http://portal-addonmaster.local/`. These environmental limits do not constitute a completed WordPress, Plugin Check, or visual verification.
+4. **Unreleased Free changes:** Everything in section 12 is on `main` after the `v1.0.9` tag but not yet released to WordPress.org. Bump the version (`licenser.php`, `Licenser::VERSION`, `readme.txt` `Stable tag` + changelog) and push a new `v*` tag to trigger the deploy job.
+
+*(Resolved since 2026-11-28: **Local/Staging Domain Exemption UI** now ships in Licenser Pro's **Staging & Local Domain Exemptions** module (`licenser-pro/includes/Modules/StagingDomains.php`), which hooks Free's `licenser_should_enforce_domain_limit` filter and provides built-in local/staging patterns, custom wildcard rules, and a live pattern tester. Free intentionally keeps only the filter.)*
 
 *(Resolved in the Cupertino × WP-Native UI/UX & Feature Completion pass: WooCommerce `quantity > 1` configurable policy, customer self-service domain deactivation with order-ownership verification, safe product archive/cascade delete modal, full release history CRUD, bulk license generation + CSV export, API Diagnostics Tester, WooCommerce Order Admin Meta Box, and refund auto-suspend/restore.)*
 
@@ -351,3 +353,20 @@ menu registration for early asset enqueueing. Safari/Firefox, real external
 consumer menus and full Plugin Check runtime checks were not exercised. Browser
 license responses and clipboard writes are fixtures, not real activation or
 system-clipboard operations. Hard-refresh SDK Studio to see changed local assets.
+
+
+## 12. Release Channels, Public API Rate Limiting & WP-CLI (2026-12)
+
+Free work merged to `main` after the `v1.0.9` tag (not yet released to WordPress.org):
+
+- **Release channels** (`DB_VERSION = 30`): releases carry a `stable`, `beta`, or `rc` channel (`ProductRelease::CHANNELS`; empty legacy values are treated as `stable`). Updater requests opt in with `channel=beta|rc` (`prerelease` is an alias for `beta`) or `beta=1`. `ProductRelease::get_latest_for_channel()` returns the newest matching pre-release and falls back to the stable release when none exists; non-stable download URLs pin `version` and `channel`. Covered by `tests/test_release_channels.py`.
+- **Public API rate limiting & brute-force protection** ([`RateLimiter.php`](../includes/controllers/RateLimiter.php)): per-IP and per-key sliding-window budgets on `/public/license/{uuid}/{action}` and `/public/products/download/{uuid}`, plus per-IP lockouts after repeated invalid-key / unknown-product probes. Throttled requests return HTTP `429` with `Retry-After` and `X-RateLimit-*` headers and fire `licenser_public_rate_limited` (license keys masked to a 4-character prefix). Defaults in `licenser_settings`: enabled, 60 license requests/min, 30 downloads/min, 15 failed probes, 15-minute lockout. Extension points: `licenser_rate_limit_config`, `licenser_rate_limit_bypass`, and `licenser_rate_limit_client_ip` (only trust proxy headers you control). Covered by `tests/test_rate_limiter.py`.
+- **WP-CLI** ([`Cli/Command.php`](../includes/Cli/Command.php)): `wp licenser license list|get|create|extend|revoke|export`, `wp licenser product list|release`, `wp licenser cache clear`, and `wp licenser health [--format=table|json] [--no-fail]` (read-only diagnostics, non-zero exit on critical status unless `--no-fail`). Covered by `tests/test_cli.py`, including a guard against duplicate/colliding command registration.
+- **CI** ([`.github/workflows/wporg.yml`](../.github/workflows/wporg.yml)): a `validate` job (PHPCS, PHP lint, unit tests, package build/lint, WordPress smoke test) runs on pushes to `main`/`dev`, `v*` tags, and every pull request; the `deploy` job runs only for a pushed `v*` tag or a manual `assets_only` dispatch, so merging to `main` without a version bump no longer fails against existing SVN tags.
+
+Verification re-run for this documentation refresh (2026-12-14, PHP 8.4.11, local working tree):
+
+- `python3 -B -m unittest discover -s tests -p 'test_*.py'`: **67 tests passed**.
+- `"$HOME/.config/composer/vendor/bin/phpcs" --parallel=1 --report=summary`: **0 errors / 0 warnings** across 43 PHP files.
+
+Not verified: live WordPress behavior on `http://portal-addonmaster.local/` (rate-limit headers/lockouts through a real proxy, channel opt-in from a real SDK client, WP-CLI against the LocalWP database), and PHP versions other than 8.4 locally (CI runs its own configured PHP version).
