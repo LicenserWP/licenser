@@ -5,7 +5,7 @@
  * Description: Self-hosted license manager & automatic update server for WordPress plugins and themes — with domain limits, client SDK & WooCommerce delivery.
  * Author: AddonMaster
  * Author URI: https://addonmaster.com
- * Version: 1.0.9
+ * Version: 1.1.0
  * Requires at least: 5.8
  * Requires PHP: 7.4
  * WC requires at least: 7.0
@@ -35,7 +35,7 @@ final class Licenser {
 	 *
 	 * @var string
 	 */
-	const VERSION = '1.0.9';
+	const VERSION = '1.1.0';
 
 	/**
 	 * Class constructor.

@@ -4,7 +4,7 @@ Tags: license manager, software licensing, woocommerce, plugin updates, license 
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.9
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -36,29 +36,32 @@ Issue unlimited license keys, enforce site/domain activation limits, host versio
 = Everything Included in Licenser (Free — Forever) =
 
 * **Overview Dashboard & Live KPIs:** Monitor plugins, themes, active, expiring-soon, and expired licenses, active customer domains, recent activations, and live REST API health from an accessible, WordPress-native UI (WCAG 2.1 AA).
-* **Product & Full Release History Management:** Register WordPress plugins and themes with live icon and banner previews, full versioned release history (add, edit, and delete releases with HTML changelogs), WordPress/PHP compatibility metadata, safe archive/draft protection, and protected release ZIP archives.
+* **Product & Multi-Channel Release Management:** Register WordPress plugins and themes with live icon and banner previews, full versioned release history across `stable`, `beta`, and `rc` channels (add, edit, and delete releases with HTML changelogs), WordPress/PHP compatibility metadata, safe archive/draft protection, and protected release ZIP archives.
 * **Flexible License Packages, Custom Key Patterns & Bulk Generation:** Create expiring or lifetime license packages with per-license domain limits (or unlimited sites). Design custom license key formats with prefix + mask tokens (`X`, `x`, `#`, `A`, `a`) and live preview, bulk-generate 1–100 keys at once, filter and search fast, add custom metadata, and export formula-safe CSVs.
 * **Domain Activation & Seat Enforcement:** Public JSON REST API endpoints to activate, validate, and deactivate licenses with URL/domain normalization, idempotent re-activation, installed version tracking, and instant slot release.
-* **Automatic WordPress Updates & Protected Downloads:** Serve native one-click WordPress plugin and theme updates via the open-source [LicenserWP Client SDK](https://github.com/LicenserWP/client) with license-authenticated release ZIP streaming.
-* **Built-In WooCommerce Lite (Optional & HPOS-Compatible):** Map simple and variable WooCommerce products to Licenser packages, configure multi-quantity policies (**Separate Keys**, **Multiply Domain Limits**, or **Single Key**), automatically suspend keys on refund/cancellation (and restore if reactivated), manage keys via the HPOS-compatible Order Admin Meta Box, deliver keys in WooCommerce order emails, and give buyers a responsive **My Account > License Manager** portal (`[licenser_wc_manager]`) with optional self-service domain deactivation.
+* **Automatic WordPress Updates, Beta Channels & Protected Downloads:** Serve native one-click WordPress plugin and theme updates (with opt-in **Beta / RC pre-release** channels, **WordPress Multisite** network-wide activation, manual **Check for Updates**, and optional in-dashboard **Renew License** CTAs) via the open-source [LicenserWP Client SDK](https://github.com/LicenserWP/client) with license-authenticated release ZIP streaming.
+* **Built-In WooCommerce Lite (Optional & HPOS-Compatible):** Map simple and variable WooCommerce products to Licenser packages, configure multi-quantity policies (**Separate Keys**, **Multiply Domain Limits**, or **Single Key**), automatically suspend keys on refund/cancellation (and restore if reactivated), manage keys via the HPOS-compatible Order & Subscription Admin Meta Box, deliver keys in WooCommerce order emails, and give buyers a responsive **My Account > License Manager** portal (`[licenser_wc_manager]`) with stable/pre-release downloads and optional self-service domain deactivation.
 * **3-Step CSV Migration & Import (`Licenser > Migration`):** Switch from **EDD Software Licensing**, **Appsero**, **Freemius**, or spreadsheets in minutes. Import Products, License Packages, and Licenses with interactive column mapping, platform presets, write-free **Dry-Run Simulation Preview**, downloadable sample CSVs, and a built-in AI conversion prompt.
-* **Dark SDK Studio, API Diagnostics & Site Health:** Copy the Client SDK install command, generate ready-to-paste PHP bootstrap code with live dark CodeMirror syntax highlighting, test live public REST endpoints directly inside wp-admin, and verify release ZIP storage protection (including an auto-generated Nginx deny rule) in WordPress **Site Health**.
+* **Public API Rate Limiting & Brute-Force Protection:** Protect public license check/activation and download endpoints with configurable per-IP and per-key sliding-window budgets, automatic brute-force lockouts (`HTTP 429` with `Retry-After` and `X-RateLimit-*` headers), and developer hooks (`licenser_rate_limit_*`, `licenser_public_rate_limited`).
+* **Dark Multi-Language SDK Studio, WP-CLI, API Diagnostics & Site Health:** Copy the Client SDK install command, generate ready-to-paste snippets for **WordPress PHP (including Multisite)**, **Node.js/TS**, **Python**, **Go**, and **cURL**, manage licenses/releases/cache/health via **WP-CLI** (`wp licenser ...`), test live public REST endpoints directly inside wp-admin, and verify release ZIP storage protection (including an auto-generated Nginx deny rule) in WordPress **Site Health**.
 
 = Supercharge Your Business with Licenser Pro =
 
-Ready to automate renewals, scale across multiple stores, or publish releases from CI/CD? **[Licenser Pro](https://addonmaster.com/licenser/)** is an optional modular companion extension built cleanly on top of Licenser Free — toggle every module independently with zero bloat:
+Ready to automate recurring subscriptions, sell directly via Stripe or Paddle without a store plugin, sync releases from GitHub, or track renewal analytics? **[Licenser Pro](https://addonmaster.com/licenser/)** is an optional modular companion extension built cleanly on top of Licenser Free — toggle every module and store integration independently with zero bloat:
 
 * **Staging & Local Domain Exemptions:** Automatically exempt local development (`localhost`, `.test`, `.local`) and managed hosting staging domains (WP Engine, Kinsta, Cloudways, Pantheon, SiteGround, Flywheel, and more) from consuming live activation slots, plus custom wildcard rules and a live pattern tester.
-* **Activity, Audit & Download Logs:** Full audit trail of activations, deactivations, failed license checks, ZIP downloads, renewals, plan upgrades, and admin edits — complete with filters, per-license timelines, CSV export, and automatic retention cleanup.
-* **Automated Expiry & Renewal Email Reminders:** Daily WP-Cron email sequences before and after license expiration with customizable HTML templates, dynamic merge tags, deduplication, and one-click test sends.
-* **WooCommerce Renewals & Prorated Plan Upgrades:** Let customers renew expiring keys or upgrade to higher tiers directly from My Account with optional renewal discounts and automatic upgrade proration.
-* **Easy Digital Downloads & SureCart Store Integrations:** Native opt-in licensing for EDD (including variable pricing, purchase receipts, refund revocation, and `[licenser_edd_manager]` portal) and SureCart (product & price ID mapping, webhook issuance, and automatic revocation).
+* **Activity, Audit & Download Logs:** Full audit trail of activations, deactivations, failed checks, public API rate-limit warnings, ZIP downloads, renewals, plan upgrades, and admin edits — complete with filters, per-license timelines, CSV export, IP anonymization, and automatic retention cleanup.
+* **License & Renewal Analytics Dashboard:** Visualize active vs. churned license trends, 30/60/90-day upcoming renewal pipelines, renewal conversion rates, release download volume, and top product performance across 30–365 day windows.
+* **Automated Expiry & Renewal Email Reminders:** Daily WP-Cron email sequences before and after license expiration with customizable HTML templates, dynamic merge tags (including direct renewal and portal links), deduplication, and one-click test sends.
+* **Automatic Recurring Subscriptions, Renewals & Prorated Upgrades (WooCommerce, EDD & SureCart):** Automatically extend license expiry on recurring payments, suspend on cancellations/failures, and reinstate on recovery across **WooCommerce Subscriptions**, **EDD Recurring**, and **SureCart Subscriptions** — plus self-service renewals with optional discounts and **prorated in-place plan upgrades** for WooCommerce and EDD.
+* **Easy Digital Downloads & SureCart Store Integrations:** Native opt-in licensing for **EDD** (variable pricing, purchase receipts, refund revocation, EDD Recurring, prorated upgrades, and `[licenser_edd_manager]` portal) and **SureCart** (1-click catalog sync, product & price ID mapping, subscription & purchase lifecycle sync, plan upgrades, reinstatement, billing portal renewal links, and `[licenser_surecart_manager]` portal).
+* **Direct Stripe & Paddle Storeless Selling:** Sell one-time products and recurring subscriptions without WooCommerce, EDD, or SureCart. Includes isolated **Live & Test/Sandbox** modes, 1-click catalog sync & webhook registration, **Stripe Checkout** (`[licenser_stripe_checkout]`) + **Stripe Billing Portal**, **Paddle Classic (1-click Connect)** & **Paddle Billing (v2)** (`[licenser_paddle_checkout]`), provider-native HMAC signature verification, and automatic license email delivery.
 * **Bundles & All-Access Passes:** Unlock multiple products with a single license key, or create All-Access passes that automatically include every active and future product in your catalog.
-* **Standalone Passwordless Customer Portal (`[licenser_pro_portal]`):** Give customers magic-link or WordPress-account access to all their manual, migrated, WooCommerce, and EDD licenses in one unified portal with key copy, eligible downloads, and self-service domain deactivation.
-* **Signed Outbound Webhooks:** Send real-time HMAC-SHA256 signed JSON webhooks for 10 lifecycle events (`license.created`, `license.activated`, `license.deactivated`, `license.renewed`, `license.upgraded`, `release.published`, and more) with test pings and delivery logs.
-* **Scoped External API Keys & GitHub Actions CI/CD:** Generate hash-only `lpk_` API credentials with granular scopes (`read`, `licenses:write`, `releases:write`) to automate release publishing straight from GitHub Actions or integrate external billing systems.
+* **Standalone Passwordless Customer Portal (`[licenser_pro_portal]`):** Give customers magic-link or WordPress-account access to all their manual, migrated, WooCommerce, EDD, SureCart, Stripe, and Paddle licenses in one unified portal with key copy, stable & pre-release (`beta`/`rc`) downloads, bundled downloads, renewal links, and self-service domain deactivation.
+* **Signed Outbound Webhooks (JSON, Slack & Discord + Retries):** Send real-time HMAC-SHA256 signed webhooks in Standard JSON, Slack Block Kit, or Discord embed formats for 10 lifecycle events (`license.created`, `license.activated`, `license.deactivated`, `license.renewed`, `license.upgraded`, `release.published`, and more) with automatic background retries (up to 3 attempts), manual retry, test pings, and 30-day delivery logs.
+* **Scoped External API Keys, Direct ZIP Uploads & GitHub Releases Auto-Sync:** Generate hash-only `lpk_` API credentials with granular scopes (`read`, `licenses:write`, `releases:write`) to publish releases via JSON URL or **direct multipart `.zip` upload** straight into Licenser's protected storage from CI/CD — or connect public/private GitHub repositories for **GitHub Releases Auto-Sync** (`X-Hub-Signature-256` webhooks, 1-click webhook setup, and 1-click manual sync).
 * **Client SDK Insights & Uninstall Feedback:** Privacy-first opt-in installation metrics, WordPress/PHP/version distribution charts, and uninstall feedback — never stores personal names, email addresses, or IP addresses.
-* **Roles & Permissions (`Licenser Support Agent`):** Delegate license lookups and domain resets to your support team safely without exposing product settings, migration tools, webhooks, or API keys.
+* **Roles & Permissions (`Licenser Support Agent`):** Delegate license lookups, edits, and domain resets to your support team safely without exposing product settings, migration tools, webhooks, API keys, or deletions.
 
 [Explore Licenser Pro & Documentation →](https://addonmaster.com/licenser/)
 
@@ -84,11 +87,11 @@ Clone or download the open-source client library from [github.com/LicenserWP/cli
 
 = Can I use Licenser for non-WordPress apps, desktop software, or SaaS? =
 
-Yes. Any application capable of making HTTP requests (Node.js, Python, Go, Electron, desktop, CLI, or mobile apps) can call Licenser's public JSON REST API (`/wp-json/licenser/v1/public/license/{uuid}/activate`, `check`, `deactivate`, and product update/download routes) directly.
+Yes. Any application capable of making HTTP requests (Node.js, Python, Go, Electron, desktop, CLI, or mobile apps) can call Licenser's public JSON REST API (`/wp-json/licenser/v1/public/license/{uuid}/activate`, `check`, `deactivate`, and product update/download routes) directly. **Licenser > SDK Studio** includes copy-ready code tabs for **WordPress PHP (with Multisite)**, **Node.js / TS**, **Python**, **Go**, and **cURL**.
 
 = Can I use Licenser without WooCommerce (or disable WooCommerce integration)? =
 
-Yes. WooCommerce is completely optional. You can issue individual or bulk keys directly inside **Licenser > Licenses**, or disable the built-in WooCommerce Lite integration at any time under **Licenser > Addons** — when disabled, none of Licenser's WooCommerce PHP files or hooks are loaded, even if WooCommerce itself is active.
+Yes. WooCommerce is completely optional. You can issue individual or bulk keys directly inside **Licenser > Licenses** or via **WP-CLI** (`wp licenser license create`), or disable the built-in WooCommerce Lite integration at any time under **Licenser > Addons** — when disabled, none of Licenser's WooCommerce PHP files or hooks are loaded, even if WooCommerce itself is active. If you want storeless checkout without WooCommerce or EDD, **Licenser Pro** also supports direct **Stripe** and **Paddle** selling.
 
 = Can I migrate my existing products and license keys from EDD, Appsero, or Freemius? =
 
@@ -100,7 +103,7 @@ Under **Licenser > Settings > WooCommerce**, you can choose whether purchasing `
 
 = Can customers deactivate their own site activations? =
 
-Yes. When enabled under **Licenser > Settings > WooCommerce**, logged-in customers can view their licenses, download the latest release ZIP, and deactivate activated domains directly inside **My Account > License Manager** (also embeddable via `[licenser_wc_manager]`). For customers without a WooCommerce account (manual, migrated, or EDD buyers), Licenser Pro adds a standalone passwordless portal (`[licenser_pro_portal]`).
+Yes. When enabled under **Licenser > Settings > WooCommerce**, logged-in customers can view their licenses, download the latest stable or pre-release ZIP, and deactivate activated domains directly inside **My Account > License Manager** (also embeddable via `[licenser_wc_manager]`). For customers without a WooCommerce account (manual, migrated, EDD, SureCart, Stripe, or Paddle buyers), Licenser Pro adds a standalone passwordless portal (`[licenser_pro_portal]`).
 
 = Is Licenser compatible with WooCommerce HPOS? =
 
@@ -112,7 +115,7 @@ When uploading release ZIP files through the Licenser product editor media frame
 
 = Does Licenser Free have any limits on products, keys, or domains? =
 
-No. Licenser Free supports unlimited products, unlimited releases, unlimited packages, unlimited license keys, and unlimited activations. **Licenser Pro** is a separate, optional companion plugin for advanced automation (staging exemptions, audit logs, expiry emails, renewals/upgrades, EDD & SureCart, bundles, standalone customer portal, signed webhooks, CI/CD API keys, SDK insights, and support agent roles).
+No. Licenser Free supports unlimited products, unlimited releases, unlimited packages, unlimited license keys, and unlimited activations. **Licenser Pro** is a separate, optional companion plugin for advanced automation (staging exemptions, audit logs, renewal analytics, expiry emails, subscriptions/renewals/upgrades across WooCommerce/EDD/SureCart, direct Stripe & Paddle selling, bundles, standalone customer portal, signed webhooks with Slack/Discord & retries, direct ZIP uploads & GitHub Releases auto-sync, SDK insights, and support agent roles).
 
 = Does Licenser send any data to external servers? =
 
@@ -123,11 +126,20 @@ No. Licenser is 100% self-hosted. All products, license keys, activations, and r
 1. Overview dashboard with 5 live KPI cards, recent licenses, recent domain activations, quick actions, and REST API server status.
 2. Plugins and themes catalog featuring icon thumbnails, latest release versions, package and license counts, one-click UUID copy, search, status filters, and bulk actions.
 3. Product editor with sticky navigation, product snapshot, full release history management, license package cards, live icon/banner previews, and public REST endpoints.
-4. Built-in dark SDK Studio with a 2-step Client SDK install bar, live syntax-highlighted PHP bootstrap generator, one-click copy, and an integrated API Diagnostics Tester.
-5. Tabbed Settings (`General`, dedicated `WooCommerce` tab, and `API & Maintenance`) with live sample key preview, multi-quantity & refund policies, and transient cache controls.
-6. Addons & Integrations screen featuring modular enable/disable toggles for WooCommerce Lite and optional Pro store integrations (Easy Digital Downloads & SureCart), plus the open-source Licenser Client SDK.
+4. Built-in dark SDK Studio with a 2-step Client SDK install bar, multi-language snippet generator (WordPress PHP/Multisite, Node.js, Python, Go, cURL), one-click copy, and an integrated API Diagnostics Tester.
+5. Tabbed Settings (`General`, dedicated `WooCommerce` tab, and `API & Maintenance` with public rate limiting) with live sample key preview, multi-quantity & refund policies, and transient cache controls.
+6. Addons & Integrations screen featuring modular enable/disable toggles for WooCommerce Lite and optional Pro store & payment integrations (Easy Digital Downloads, SureCart, Stripe & Paddle), plus the open-source Licenser Client SDK.
 
 == Changelog ==
+
+= 1.1.0 =
+* Added **Release Channels (`stable`, `beta`, `rc`)** for product releases (schema `DB_VERSION = 30`), channel selectors and badges in the Product Editor and catalog, opt-in `channel` / `beta` resolution on public update and download endpoints, and pre-release downloads in the WooCommerce customer portal.
+* Added optional `renewal_url` metadata in public license check and expired-license error responses so the Client SDK can display a direct **Renew License** CTA.
+* Added **Public API Rate Limiting & Brute-Force Protection** (`RateLimiter`) with per-IP and per-key sliding-window budgets on `/public/license/{uuid}/{action}` and `/public/products/download/{uuid}`, per-IP invalid-key/unknown-product lockouts returning HTTP `429` with `Retry-After` and `X-RateLimit-*` headers, settings controls under **Settings > API & Maintenance**, and `licenser_rate_limit_*` filters / `licenser_public_rate_limited` action hook.
+* Added **Multi-Language SDK Studio Snippets** (**WordPress PHP**, **Node.js / TS**, **Python**, **Go**, and **cURL**) plus **WordPress Multisite** network-activation configuration options in SDK Studio.
+* Added **WP-CLI Commands** (`wp licenser license list|get|create|extend|revoke|export`, `wp licenser product list|release`, `wp licenser cache clear`, and `wp licenser health`).
+* Enhanced **WooCommerce Lite** Order Admin Meta Box and screens to support **WooCommerce Subscriptions** (`shop_subscription` / HPOS subscription screens) and display linked subscription licenses.
+* Added integration documentation links on the Addons screen and refreshed plugin documentation.
 
 = 1.0.9 =
 * Added a 3-step **Migration & Import** workspace (`Licenser > Migration`) supporting Products, License Packages, and Licenses CSV imports with presets (Generic, EDD Software Licensing, Appsero, Freemius), interactive column mapping, dry-run simulation preview, sample CSV templates, and an AI conversion prompt.
@@ -154,6 +166,9 @@ No. Licenser is 100% self-hosted. All products, license keys, activations, and r
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.1.0 =
+Adds Beta/RC release channels, built-in public API rate limiting and brute-force protection, multi-language SDK Studio snippets (PHP/Multisite, Node.js, Python, Go, cURL), full WP-CLI commands, and WooCommerce Subscriptions meta-box support. Automatically upgrades the releases table schema (`DB_VERSION = 30`).
 
 = 1.0.9 =
 Adds 3-step CSV Migration & Import (with dry-run preview and EDD/Appsero/Freemius presets), Site Health & Server Diagnostics, customizable license key patterns, and security/compatibility hardening for custom REST and content URLs.

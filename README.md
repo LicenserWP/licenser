@@ -1,7 +1,7 @@
 # Licenser – Self-Hosted License & Update Server
 
 [![WordPress Plugin](https://img.shields.io/badge/WordPress.org-Live%20Now-21759b?logo=wordpress&logoColor=white)](https://wordpress.org/plugins/licenser/)
-[![Version](https://img.shields.io/badge/version-1.0.9-0066cc)](https://wordpress.org/plugins/licenser/)
+[![Version](https://img.shields.io/badge/version-1.1.0-0066cc)](https://wordpress.org/plugins/licenser/)
 [![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4)](https://www.php.net/)
 [![WordPress](https://img.shields.io/badge/WordPress-5.8%2B-21759b)](https://wordpress.org/)
 [![License](https://img.shields.io/badge/license-GPLv2%20or%20later-16a34a)](https://www.gnu.org/licenses/gpl-2.0.html)
@@ -25,17 +25,18 @@
 ## Key Features (Licenser Free)
 
 - **Overview Dashboard & Live KPIs:** Track plugins, themes, active/expiring-soon/expired licenses, active domains, recent activations, and live public REST API status.
-- **Product & Full Release History Management:** Register WordPress plugins and themes with live icon/banner previews, full release history CRUD (changelogs + protected ZIP archives), compatibility metadata, and safe archive/draft protection.
+- **Product & Multi-Channel Release Management:** Register WordPress plugins and themes with live icon/banner previews, full release history CRUD across `stable`, `beta`, and `rc` channels (changelogs + protected ZIP archives), compatibility metadata, and safe archive/draft protection.
 - **Flexible License Packages, Custom Key Patterns & Bulk Tools:** Define expiring or lifetime tiers with custom domain limits (or unlimited sites), build custom license key patterns (`X`, `x`, `#`, `A`, `a` tokens + prefix with live preview), bulk-generate 1–100 keys, manage activated domains, add custom metadata, and export formula-safe CSVs.
 - **3-Step CSV Migration & Import (`Licenser → Migration`):** Migrate Products, Packages, and Licenses from **EDD Software Licensing**, **Appsero**, **Freemius**, or generic spreadsheets with interactive column mapping, write-free Dry-Run simulation preview, downloadable CSV templates, and an AI conversion prompt.
 - **Modular WooCommerce Lite (`addons/WooLite`):** Full HPOS (`custom_order_tables`) compatibility, Simple & Variable product mapping, multi-quantity modes (`separate_keys`, `multiply_domains`, `single_legacy`), auto-suspend/restore on refund or cancel, Order Admin Meta Box, order email delivery, and a responsive My Account License Manager (`[licenser_wc_manager]`) with optional self-service domain deactivation.
-- **Dark SDK Studio, API Diagnostics & Site Health:** Copy the Client SDK install command, generate ready-to-paste PHP bootstrap snippets in dark CodeMirror, test live public REST endpoints from wp-admin, and verify release ZIP storage protection (including an Nginx deny rule generator) in WordPress **Site Health**.
+- **Public API Rate Limiting & WP-CLI:** Built-in per-IP/per-key sliding-window throttling and brute-force lockout protection on public license and download routes (`HTTP 429` + `Retry-After` / `X-RateLimit-*`), plus full **WP-CLI** commands (`wp licenser license|product|cache|health`).
+- **Dark Multi-Language SDK Studio, API Diagnostics & Site Health:** Copy the Client SDK install command, generate ready-to-paste snippets for **WordPress PHP (with Multisite)**, **Node.js/TS**, **Python**, **Go**, and **cURL** in dark CodeMirror, test live public REST endpoints from wp-admin, and verify release ZIP storage protection (including an Nginx deny rule generator) in WordPress **Site Health**.
 
 ---
 
 ## Licenser Pro (Optional Companion Extension)
 
-Need automated renewals, multiple storefronts, bundles, webhooks, or CI/CD release publishing? **[Licenser Pro](https://addonmaster.com/licenser/)** adds 10 modular extensions plus native EDD & SureCart store integrations cleanly on top of Licenser Free:
+Need automated renewals, recurring subscriptions, storeless Stripe/Paddle selling, GitHub Releases sync, analytics, or CI/CD ZIP uploads? **[Licenser Pro](https://addonmaster.com/licenser/)** adds 11 modular extensions plus 4 opt-in store & payment integrations cleanly on top of Licenser Free:
 
 | Feature / Module | Licenser Free | Licenser Pro |
 | --- | :---: | :---: |
@@ -44,16 +45,18 @@ Need automated renewals, multiple storefronts, bundles, webhooks, or CI/CD relea
 | Custom Key Patterns, Bulk Generator & CSV Export | ✅ | ✅ |
 | 3-Step CSV Migration (EDD, Appsero, Freemius, Generic) | ✅ | ✅ |
 | WooCommerce Lite (HPOS, Multi-Qty, Auto-Suspend, My Account) | ✅ | ✅ |
-| Dark SDK Studio, API Diagnostics & Site Health Checks | ✅ | ✅ |
+| Dark Multi-Language SDK Studio, Rate Limiting, WP-CLI & Site Health | ✅ | ✅ |
+| Beta / RC Release Channels & Pre-Release Opt-In | ✅ | ✅ |
 | **Staging & Local Domain Exemptions** (wildcards + live tester) | — | ✅ |
 | **Activity, Audit & Download Logs** (timelines, filters, CSV, retention) | — | ✅ |
+| **License & Renewal Analytics Dashboard** (30–365 day charts & pipelines) | — | ✅ |
 | **Automated Expiry & Renewal Email Reminders** (templates + merge tags) | — | ✅ |
-| **WooCommerce Renewals & Prorated Plan Upgrades** | — | ✅ |
-| **Easy Digital Downloads** (`[licenser_edd_manager]`) & **SureCart** Integrations | — | ✅ |
+| **WooCommerce, EDD & SureCart Subscriptions, Renewals & Upgrades** | — | ✅ |
+| **Direct Stripe & Paddle Storeless Selling** (Live/Sandbox + Checkout Shortcodes) | — | ✅ |
 | **Bundles & All-Access Passes** (multi-product & future-product unlocks) | — | ✅ |
 | **Standalone Passwordless Customer Portal** (`[licenser_pro_portal]`) | — | ✅ |
-| **Signed Outbound Webhooks** (HMAC-SHA256, 10 events, delivery logs) | — | ✅ |
-| **Scoped External API Keys & GitHub Actions CI/CD Publishing** | — | ✅ |
+| **Signed Outbound Webhooks** (Standard JSON, Slack & Discord + retries) | — | ✅ |
+| **Scoped External API Keys, Direct ZIP Uploads & GitHub Releases Auto-Sync** | — | ✅ |
 | **Client SDK Insights & Uninstall Feedback** (privacy-first, no PII/IP) | — | ✅ |
 | **Roles & Permissions** (`Licenser Support Agent` role) | — | ✅ |
 
